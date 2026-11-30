@@ -3,7 +3,9 @@
    a page claims nothing its code does not bear out. `entries` are the
    ontology's entry ids the component's packages provide. */
 
-type Snippet = { caption: string; lang: string; code: string };
+import type { CodeLanguage } from "astro";
+
+type Snippet = { caption: string; lang: CodeLanguage; code: string };
 
 export type Component = {
   slug: string;
@@ -175,7 +177,7 @@ let find_user =
   S.find_opt ~params:S.int ~row:user "select id, name from users where id = $1"`,
       },
       {
-        caption: "Run on a connection; every failure is a value.",
+        caption: "Run on a connection, every failure a value.",
         lang: "ocaml",
         code: `let* db =
   Pg.connect ~sw ~net:(Eio.Stdenv.net env)
@@ -212,7 +214,7 @@ Pg.run db find_user id`,
       match row with [| Some name |] -> name :: names | _ -> names)`,
       },
       {
-        caption: "Both libpq forms of connection string; with none given, a connection that crosses a network is encrypted.",
+        caption: "Both libpq forms of connection string. With none given, a connection that crosses a network is encrypted.",
         lang: "text",
         code: `postgres://user:pass@host:5432/db?sslmode=require
 host=db user=app sslmode=require`,

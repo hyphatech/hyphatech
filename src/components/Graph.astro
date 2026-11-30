@@ -1,26 +1,16 @@
 ---
-/* The ontology map: concepts, grouped by capability, and the named
-   relations between them. Concepts with an `entry` are open code, drawn
-   brighter; the rest are fainter. It illustrates, and links nowhere.
-   Places are hand-set on a wide frame. Wide screens show the whole map;
-   narrower ones a window on it. Names keep their size. Without JavaScript or with reduced motion it is static.
-   Screen readers get each concept and the relations as sentences; the
-   keyboard tabs in once and moves between concepts with the arrows. */
-
 import { FRAME, bow, box, ground, ringBox, set, sides } from "./graph-geometry";
 import { groups, relations, things, type Group } from "../content/ontology";
 import Package from "@lucide/astro/icons/package";
 import FlaskConical from "@lucide/astro/icons/flask-conical";
 
 interface Props {
-  /* Id of the heading that labels the map. */
   labelledby?: string;
 }
 const { labelledby } = Astro.props;
 
 const thing = (id: string) => things.find((t) => t.id === id)!;
 
-/* Hand-set places on the frame, grouped by capability. */
 const at: Record<string, [number, number]> = {
   page: [600, 60],
   component: [760, 70],
@@ -75,8 +65,7 @@ const at: Record<string, [number, number]> = {
 };
 const placed = things.map((t) => ({ ...t, x: at[t.id]![0], y: at[t.id]![1] }));
 
-/* Static layout for no-JavaScript readers. Name widths are estimated
-   here; the script measures them. */
+/* Name widths estimated for readers without the script, which measures them. */
 const points = new Map(placed.map((t) => [t.id, { x: t.x, y: t.y }]));
 const widths = new Map(placed.map((t) => [t.id, t.name.length * 8.3]));
 const side = sides(points, widths, relations, FRAME);
@@ -87,8 +76,6 @@ const classAt = (g: Group) =>
   );
 ---
 
-{/* Without the script the map keeps its one wide layout: narrower than
-    it needs, it pans at full size rather than shrink its names. */}
 <noscript>
   <style is:inline>
     [data-sheet] .field {
@@ -181,9 +168,6 @@ const classAt = (g: Group) =>
               </text>
             </g>
           );
-          /* The map illustrates, and links nowhere: each concept is
-             role="img", so screen readers still announce it; open code
-             is drawn brighter. */
           return (
             <g class:list={["node", !t.entry && "mapped"]} data-node={t.id} data-capability={t.entry} transform={`translate(${t.x} ${t.y})`} role="img" aria-label={`${t.name}: ${t.is}`} data-stop>
               {mark}
@@ -192,10 +176,7 @@ const classAt = (g: Group) =>
         })
       }
     </svg>
-    {/* The concept in focus, said in a card beside it: what it is, and
-        the open component that provides it, or that it is built where it
-        is needed. Hidden from screen readers, which
-        hear the same from the concept itself. */}
+    {/* Screen readers hear the same from the concept itself. */}
     <div class="peek" data-peek hidden aria-hidden="true">
       <p class="peek-name" data-peek-name></p>
       <p class="peek-is" data-peek-is></p>
@@ -203,7 +184,6 @@ const classAt = (g: Group) =>
       <p class="peek-by"><Package size={16} /><code data-peek-by></code><span data-peek-entry></span></p>
       <p class="peek-proof" data-peek-proof><FlaskConical size={16} /><span data-peek-test></span></p>
     </div>
-    {/* The relations as sentences, for screen readers. */}
     <ul class="sr-only">
       {relations.map((r) => <li>{`${thing(r.from).name} ${r.label} ${thing(r.to).name}.`}</li>)}
     </ul>
@@ -211,7 +191,6 @@ const classAt = (g: Group) =>
 </div>
 
 <style>
-  /* The card beside the concept in focus. */
   .peek {
     position: absolute;
     left: 0;
@@ -221,8 +200,6 @@ const classAt = (g: Group) =>
     padding: 1rem;
     border-radius: 12px;
     border: 1px solid var(--color-rule);
-    /* Opaque, as a panel is: the drawing under it never shows through
-       its words. */
     background: color-mix(in oklab, var(--color-ink) 7%, var(--color-ivory));
     pointer-events: none;
     animation: peek 180ms var(--ease-glide);
@@ -244,7 +221,6 @@ const classAt = (g: Group) =>
   .peek-by :global(svg), .peek-proof :global(svg) { flex: none; }
   .peek[data-open] .peek-by :global(svg) { color: var(--color-accent); }
 
-  /* Dotted background, faded toward the edges. */
   .paper {
     position: absolute;
     inset: 0;
@@ -322,8 +298,7 @@ const classAt = (g: Group) =>
     opacity: 1;
   }
 
-  /* A short dash running from subject to object. `--flow` scales with
-     length so every dash moves at the same speed. */
+  /* `--flow` scales with length so every dash moves at the same speed. */
   .ontology .flow {
     stroke: var(--color-ink);
     stroke-width: 1.75;
@@ -372,7 +347,6 @@ const classAt = (g: Group) =>
   .ontology .node[data-lit="0"] .ring {
     transform: scale(1.35);
   }
-  /* Focus shows on the ring in the accent, not as an outline. */
   .ontology [data-stop]:focus {
     outline: none;
   }
@@ -381,8 +355,6 @@ const classAt = (g: Group) =>
     stroke-width: 2;
   }
 
-  /* On a phone, a window on the map: edge to edge, the drawing fading
-     out on every side, and the card over it whole, never faded with it. */
   .field:has(> [data-window]) {
     padding-inline: 0;
   }
@@ -393,8 +365,7 @@ const classAt = (g: Group) =>
     mask-composite: intersect;
   }
 
-  /* Hidden until the draw-in animation starts. Visibility, not opacity,
-     so lifting it starts no opacity transition to fight the draw-in. */
+  /* Visibility, not opacity, so lifting it starts no transition to fight the draw-in. */
   .ontology[data-veiled] :is(.ground, .class, .edge, .node) {
     visibility: hidden;
   }
@@ -402,35 +373,28 @@ const classAt = (g: Group) =>
 
 <script>
   import { FRAME, apart, bow, box, ground, ringBox, set, sides } from "./graph-geometry";
-  import { onceVisible, reducedMotion, whileVisible } from "../lib/motion";
+  import { EASE, onceVisible, onScreen, reducedMotion, whileVisible } from "../lib/motion";
+  import type { Group, Thing as Concept } from "../content/ontology";
 
-  type Thing = { id: string; name: string; group: string; is: string; x: number; y: number; entry?: string; module?: string; refusals?: string[]; proof?: string };
-  type Group = { id: string; name: string };
+  type Thing = Concept & { x: number; y: number };
   type Relation = { from: string; to: string; label: string };
 
   const still = reducedMotion.matches;
-  /* Idle float: amplitude in px, period in seconds. */
   const FLOAT = 3.5;
   const PERIOD = 9;
-  /* Neighbour lean toward the focused concept, in px, on a spring just
-     under critical damping (stiffness and damping, per second). */
+  /* A spring just under critical damping. */
   const LEAN = 7;
   const STIFF = 140;
   const DAMP = 19;
-  /* Below this width (px) the map keeps its wide layout at FULL width,
-     as without the script, and shows a window on it WINDOW tall, centred
-     on CENTRE: the rest runs off past the faded edges. The whole map
-     needs this much to keep its names at their size: narrower, its
-     grounds would meet, and scaled down, its names would shrink. */
+  /* Narrower, the grounds would meet or the names shrink: below NARROW
+     the map keeps FULL width and shows a window on it, WINDOW tall. */
   const NARROW = 1280;
   const FULL = 1216;
   const WINDOW = 560;
   const CENTRE = "route";
-  /* Grounds stand at least GUTTER px apart, past their padding: two
-     that touch would read as capabilities sharing a boundary. */
+  /* Two grounds that touch would read as sharing a boundary. */
   const GUTTER = 12;
   const PAD = 14;
-  /* Above this width (px) the map stops widening and is centred. */
   const WIDEST = 1600;
 
   for (const svg of document.querySelectorAll<SVGSVGElement>("[data-graph]")) {
@@ -439,9 +403,7 @@ const classAt = (g: Group) =>
     const groups: Group[] = JSON.parse(svg.dataset.groups || "[]");
     const relations: Relation[] = JSON.parse(svg.dataset.relations || "[]");
 
-    /* `el` takes focus (the node). `hx`, `hy`: home place;
-       `ox`, `oy`: lean offset; `vx`, `vy`: its velocity; `tx`, `ty`: its
-       target. */
+    /* `h` home, `o` lean offset, `v` its velocity, `t` its target. */
     type N = {
       t: Thing;
       el: SVGGElement;
@@ -478,8 +440,6 @@ const classAt = (g: Group) =>
       label: g.querySelector("text")!,
     }));
 
-    /* Lays out in page pixels so names keep their size, then re-picks
-       name sides with measured widths. */
     let W = 0, H = 0;
     const band = (id: string) => [...nodes.values()].filter((n) => n.t.group === id);
     const measure = () => {
@@ -515,8 +475,7 @@ const classAt = (g: Group) =>
         );
         return { side, grounds };
       };
-      /* Moves overlapping capabilities apart, half each, then places the
-         names again, as moving may free or block a side. */
+      /* Moving may free or block a name's side, so names are placed again each round. */
       let placed = place();
       for (let round = 0; round < 8; round++) {
         let moved = false;
@@ -531,8 +490,6 @@ const classAt = (g: Group) =>
         if (!moved) break;
         placed = place();
       }
-      /* Moving may have pushed a capability past the top or left edge:
-         the whole map shifts back. */
       const ring = placed.grounds.flatMap((g) => g.ring);
       const dx = Math.max(0, PAD - Math.min(...ring.map((p) => p.x)));
       const dy = Math.max(0, PAD - Math.min(...ring.map((p) => p.y)));
@@ -545,7 +502,6 @@ const classAt = (g: Group) =>
       H = Math.max(H, ...grounds.flatMap((g) => g.ring.map((p) => p.y + PAD)));
       if (narrow) {
         const c = nodes.get(CENTRE)!;
-        /* Wider than the map, the window centres it. */
         const clamp = (v: number, most: number) => (most < 0 ? most / 2 : Math.max(0, Math.min(most, v)));
         const x = clamp(c.hx - view / 2, W - view);
         const y = clamp(c.hy - WINDOW / 2, H - WINDOW);
@@ -585,17 +541,14 @@ const classAt = (g: Group) =>
       }
     };
 
-    measure();
-    draw();
     const remeasure = () => {
       measure();
       draw();
     };
+    remeasure();
     new ResizeObserver(remeasure).observe(svg.parentElement!);
     void document.fonts.ready.then(remeasure);
 
-    /* Animates only while on screen: floats unless focus holds it, and
-       runs until every lean settles. */
     let held = false;
     const lean = (dt: number) => {
       let moving = false;
@@ -617,8 +570,6 @@ const classAt = (g: Group) =>
           return !held || moving;
         });
 
-    /* One-time draw-in on scroll, outward from the request by graph
-       distance; grounds last. STEP is the delay per step, in ms. */
     const depth = new Map<N, number>([[nodes.get("request")!, 0]]);
     for (let d = 0; depth.size < nodes.size && d < nodes.size; d++) {
       for (const e of edges) {
@@ -627,21 +578,16 @@ const classAt = (g: Group) =>
         if (b === d && a === undefined) depth.set(e.a, d + 1);
       }
     }
-    /* Concepts unreachable from the request come in last. */
     const last = Math.max(...depth.values()) + 1;
     for (const n of nodes.values()) if (!depth.has(n)) depth.set(n, last);
-    const STEP = 180;
-    const glide = "cubic-bezier(0.16, 1, 0.3, 1)";
+    const STEP = 100;
     const drawIn = () => {
-      /* Each concept fades in whole and quickly, on an even curve: the
-         glide would have it nearly opaque in its first tenth, which reads
-         as a pop rather than a fade. The fade runs on the mark
-         inside the node, clear of the node's own opacity transition.
-         Siblings at one depth are spread over a third of a step, so a ring
-         never appears at once. */
+      /* An even curve: the glide is nearly opaque in its first tenth and
+         reads as a pop. On the mark, clear of the node's own opacity
+         transition. */
       for (const [n, d] of depth) {
         n.el.querySelector(".mark")!.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: 550,
+          duration: 400,
           delay: d * STEP + (n.phase % 1) * STEP * 0.35,
           easing: "cubic-bezier(0.33, 0, 0.25, 1)",
           fill: "backwards",
@@ -650,27 +596,25 @@ const classAt = (g: Group) =>
       for (const e of edges) {
         const a = depth.get(e.a)!, b = depth.get(e.b)!;
         e.line.animate([{ strokeDashoffset: a <= b ? 1 : -1 }, { strokeDashoffset: 0 }], {
-          duration: 800,
-          delay: Math.min(a, b) * STEP + 120,
-          easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+          duration: 500,
+          delay: Math.min(a, b) * STEP + 60,
+          easing: EASE.draw,
           fill: "backwards",
         });
       }
       for (const c of classes) {
         const d = Math.min(...[...depth].filter(([n]) => n.t.group === c.g.id).map(([, d]) => d));
-        const at = { delay: (d + 1) * STEP + 300, easing: glide, fill: "backwards" as const };
+        const at = { delay: (d + 1) * STEP + 300, easing: EASE.glide, fill: "backwards" as const };
         c.ground.animate([{ opacity: 0, offset: 0 }], { duration: 1600, ...at });
         c.el.animate([{ opacity: 0, offset: 0 }], { duration: 1200, ...at });
       }
       svg.removeAttribute("data-veiled");
     };
-    if (!still && svg.getBoundingClientRect().top > innerHeight * 0.5) {
+    if (!still && !onScreen(svg)) {
       svg.setAttribute("data-veiled", "");
       onceVisible(svg, drawIn, { rootMargin: "0px 0px -30% 0px" });
     }
 
-    /* Lights the picked concepts (level 0) and two steps of neighbours,
-       and pauses the float. */
     const focus = (pick: ((n: N) => boolean) | null) => {
       const level = new Map<N, number>();
       for (const n of nodes.values()) if (pick?.(n)) level.set(n, 0);
@@ -699,7 +643,6 @@ const classAt = (g: Group) =>
         c.el.toggleAttribute("data-lit", lit.has(c.g.id));
         c.ground.toggleAttribute("data-lit", lit.has(c.g.id));
       }
-      /* With one concept in focus, its neighbours lean toward it. */
       const centre = [...level].filter(([, l]) => l === 0);
       if (centre.length === 1) {
         const [c] = centre[0]!;
@@ -716,7 +659,6 @@ const classAt = (g: Group) =>
       loop?.play();
     };
     let forward: N | null = null;
-    /* The card beside the concept in focus, on the side with room. */
     const peek = field.querySelector<HTMLElement>("[data-peek]")!;
     const said = (k: string) => peek.querySelector<HTMLElement>(`[data-peek-${k}]`)!;
     const show = (n: N) => {
@@ -741,16 +683,12 @@ const classAt = (g: Group) =>
       const k = r.width / vb.width;
       const at = (m: N) => [r.left - f.left + (m.hx - vb.x) * k, r.top - f.top + (m.hy - vb.y) * k] as const;
       const w = peek.offsetWidth, h = peek.offsetHeight, W = f.width, H = field.clientHeight;
-      /* On a phone the card docks under the map's window. */
       if (W < 640) {
         peek.style.transform = `translate(8px, ${(H - h - 8).toFixed(0)}px)`;
         return;
       }
-      /* Elsewhere, beside the concept, on the side that hides the fewest
-         of the concepts lit with it. */
+      /* The side that hides the fewest of the concepts lit with it. */
       const [px, py] = at(n), gap = 24;
-      /* What it should not hide: the concept, its name, and those lit
-         with it, measured as drawn. */
       const rect = (m: N) => { const q = m.el.getBoundingClientRect(); return { l: q.left - f.left, t: q.top - f.top, r: q.right - f.left, b: q.bottom - f.top }; };
       const own = rect(n);
       const lit = [...nodes.values()].filter((m) => m !== n && m.el.getAttribute("data-lit") === "1").map(rect);
@@ -783,8 +721,6 @@ const classAt = (g: Group) =>
       focus(null);
       peek.hidden = true;
     };
-    /* Mouse: hover focuses. Touch: no hover, so a tap focuses. Hit area
-       grows to fingertip size. */
     let tapped: { n: N; armed: boolean } | null = null;
     if (matchMedia("(pointer: coarse)").matches)
       for (const hit of svg.querySelectorAll(".hit")) hit.setAttribute("r", "22");
@@ -805,10 +741,8 @@ const classAt = (g: Group) =>
       });
     }
 
-    /* Roving tabindex: one tab stop, arrows to the nearest concept that
-       way, Home and End for first and last. Focus is listened for on the
-       field because Chrome makes any SVG element with a focus listener a
-       tab stop. */
+    /* Focus is listened for on the field: Chrome makes any SVG element
+       with a focus listener a tab stop. */
     const order = [...nodes.values()];
     const rove = (n: N) => {
       for (const m of order) m.el.setAttribute("tabindex", m === n ? "0" : "-1");

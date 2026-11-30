@@ -4,47 +4,48 @@
 
 @import "tailwindcss";
 
-/* The tokens of Hypha's design language ("Sound by design"): night and
-   paper that swap, graphite, rules, and one gold that marks the one thing
-   a pattern points at. The language is the reference; change it with
-   these, and hypha.pub's with them. */
-/* The palette. Night and paper swap as ground and text; roles are named
-   from these, never from a raw value. */
+/* Hypha's design language is the reference: change these with it, and hypha.pub's with them. */
 :root {
   --night: #15120e;
   --paper: #f2f0ec;
+  --ember: #1a150f;
   --graphite-on-night: #948c83; /* 5.6:1 */
   --graphite-on-paper: #655d54; /* 5.6:1 */
   --rule-on-night: #3d362c;
   --rule-on-paper: #d6d2cb;
-  --accent-on-night: #d4a820; /* 8.4:1: one gold on either ground */
+  --accent-on-night: #d4a820; /* 8.4:1 */
   --accent-on-paper: #d4a820; /* 1.9:1: marks only */
-  --rust: #b0541e; /* Ember's second light */
+  --rust: #b0541e;
+  --grain-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  --light-lit: radial-gradient(60% 55% at 50% 78%, color-mix(in oklab, var(--accent-on-night) 11%, transparent), transparent 75%);
+  --light-overhead: radial-gradient(70% 70% at 50% -10%, color-mix(in oklab, var(--accent-on-night) 17%, transparent), transparent 70%);
+  --light-horizon:
+    radial-gradient(120% 50% at 50% 110%, color-mix(in oklab, var(--accent-on-night) 16%, transparent), transparent 60%),
+    radial-gradient(90% 35% at 50% 115%, color-mix(in oklab, var(--rust) 16%, transparent), transparent 60%);
+  /* src/lib/reveal.ts clears a reveal's transition WIN.turn after it starts. */
+  --reveal-turn: 450ms var(--ease-state);
 }
 
 @theme {
-  /* Role names: `ivory` is the ground, `ink` the text. On paper sections
-     their values swap. */
+  /* `ivory` is the ground and `ink` the text, swapped on paper. */
   --color-ivory: var(--night);
   --color-ink: var(--paper);
   --color-graphite: var(--graphite-on-night);
   --color-rule: var(--rule-on-night);
   --color-accent: var(--accent-on-night);
 
-  /* Surfaces lift the ground toward ink instead of using shadows. Mixed in
-     oklab: oklch loses the near-grey ground's hue and mixes a cold pink. */
+  /* oklab, not oklch: oklch loses the near-grey ground's hue and mixes a cold pink. */
   --color-panel: color-mix(in oklab, var(--color-ink) 4%, var(--color-ivory));
   --color-raised: color-mix(in oklab, var(--color-ink) 7%, var(--color-ivory));
 
   --container-page: 72rem;
+  --container-wide: 86rem;
 
-  /* Roboto Slab: Hypha's headline face. */
   --font-serif: "Roboto Slab Variable", ui-serif, Georgia, serif;
   --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* The ladder: every size with its line, both whole steps of the 4px
-     unit (0.25rem), so every line of text sits on one grid. */
+  /* Every size and line a whole step of 4px, so all text sits on one grid. */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-sm: 0.875rem;
@@ -67,46 +68,26 @@
   --default-transition-timing-function: var(--ease-state);
 }
 
-/* The grounds' lights float: each source drifts a little round where it
-   stands, slowly and never in step, as a lamp's light moves with the
-   air. Still with reduced motion. */
 @property --gold-x { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
 @property --gold-y { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 @property --rust-x { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 @property --rust-y { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
-@property --lit-x { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
-@property --lit-y { syntax: "<percentage>"; inherits: false; initial-value: 78%; }
-@property --frame { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes ember-drift {
   0% { --gold-x: 100%; --gold-y: 0%; --rust-x: 0%; --rust-y: 100%; }
   33% { --gold-x: 92%; --gold-y: 8%; --rust-x: 6%; --rust-y: 94%; }
   66% { --gold-x: 97%; --gold-y: -4%; --rust-x: -3%; --rust-y: 90%; }
   100% { --gold-x: 88%; --gold-y: 3%; --rust-x: 8%; --rust-y: 98%; }
 }
-@keyframes lit-drift {
-  0% { --lit-x: 50%; --lit-y: 78%; }
-  33% { --lit-x: 44%; --lit-y: 74%; }
-  66% { --lit-x: 56%; --lit-y: 80%; }
-  100% { --lit-x: 48%; --lit-y: 72%; }
-}
-/* The drift moves a light a few pixels a second, so it steps eight times
-   a second rather than repainting a whole section every frame: a step
-   is half a pixel of a soft light, which no eye sees. Off the screen it
-   rests. */
-.theme-ember { animation: ember-drift 26s steps(70) infinite alternate; }
-/* The landing's turn draws its own light, so Ember's drift is not shown. */
-.k-turn-section { animation: none; }
-.k-lit { animation: lit-drift 19s steps(50) infinite alternate; }
+/* Stepped, not per frame: a step is half a pixel of soft light, and the section repaints far less. */
+#top.theme-ember { animation: ember-drift 26s steps(70) infinite alternate; }
+/* Set off screen by src/layouts/Base.astro; !important because an `animation` shorthand resets play-state. */
 [data-off],
 [data-off] * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
-  .theme-ember, .k-lit { animation: none; }
+  #top.theme-ember { animation: none; }
 }
 
-/* HAF's terminal face, for its screens only: JetBrains Mono (OFL,
-   public/fonts/OFL.txt), cut to ASCII and the box, block and mark
-   glyphs HAF draws, so none falls back to a face of another width and
-   its rows hold to the grid. Blocked briefly, never swapped in late. */
+/* JetBrains Mono (OFL) cut to the glyphs HAF draws, blocked rather than swapped so its rows hold to the grid. */
 @font-face {
   font-family: "HAF Mono";
   src: url("/fonts/haf-mono-400.woff2") format("woff2");
@@ -121,8 +102,6 @@
 }
 
 @layer base {
-  /* Every link to a part of the page glides there, as far as it is;
-     with reduced motion it jumps. */
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
@@ -137,24 +116,9 @@
     background: var(--color-accent);
     color: var(--night);
   }
-  /* Grid: the margin is the first sixth; text starts on the line at its
-     end. Two rules place everything:
-       open   every section opens alike: heading on the line, lede below.
-       match  only things of a kind sit side by side; anything longer
-              follows, so no column is left waiting.
-     The margin holds only a number or label. Below a laptop it keeps a
-     label's width; on a phone the line is the page edge. */
+  /* --margin is the grid's first sixth; --masthead carries the phone's row of links under it. */
   :root {
     --margin: 11.5rem;
-  }
-  @media (width >= 64rem) {
-    :root {
-      --margin: calc(100% / 6);
-    }
-  }
-  /* The masthead's height, which a band filling the first screen takes
-     off: on a phone it carries the row of links under it. */
-  :root {
     --masthead: 7.5rem;
   }
   @media (width >= 48rem) {
@@ -162,38 +126,34 @@
       --masthead: 4rem;
     }
   }
-  /* Focus in the accent; on paper in ink, where the accent is too faint. */
+  @media (width >= 64rem) {
+    :root {
+      --margin: calc(100% / 6);
+    }
+  }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 4px;
   }
-  /* Paper section: swaps the tokens, so contents need no light variants.
-     Graphite keeps 5.6:1; the accent keeps its one gold, faint here, so
-     it marks only. */
+  /* Surfaces are re-mixed on each ground: a color-mix resolves where it is declared. */
   .theme-light {
     --color-ivory: var(--paper);
     --color-ink: var(--night);
     --color-graphite: var(--graphite-on-paper);
     --color-rule: var(--rule-on-paper);
     --color-accent: var(--accent-on-paper);
-    color-scheme: light;
-  }
-  .theme-light :focus-visible {
-    outline-color: var(--color-ink);
-  }
-  /* Surfaces re-mixed here: a color-mix resolves where it is declared and
-     would otherwise keep the dark ground's colours. */
-  .theme-light {
     --color-panel: color-mix(in oklab, var(--color-ink) 4%, var(--color-ivory));
     --color-raised: color-mix(in oklab, var(--color-ink) 7%, var(--color-ivory));
+    color-scheme: light;
     background-color: var(--color-ivory);
     color: var(--color-ink);
   }
-  /* Ember: a third ground, night lit warm from its corners by the gold,
-     as a lamp lights a bench, for a section that must stand apart from
-     both the night and the paper around it. Night's tokens on it. */
+  /* The accent is too faint to show focus on paper. */
+  .theme-light :focus-visible {
+    outline-color: var(--color-ink);
+  }
   .theme-ember {
-    --color-ivory: #1a150f;
+    --color-ivory: var(--ember);
     --color-ink: var(--paper);
     --color-rule: var(--rule-on-night);
     --color-accent: var(--accent-on-night);
@@ -206,9 +166,6 @@
       radial-gradient(70% 90% at var(--gold-x) var(--gold-y), color-mix(in oklab, var(--accent-on-night) 22%, transparent), transparent 70%),
       radial-gradient(60% 80% at var(--rust-x) var(--rust-y), color-mix(in oklab, var(--rust) 20%, transparent), transparent 70%);
   }
-  /* Ember's material: a fine grain over its light, and the plate the
-     section's work lies on, a drafting sheet in fine dots, registered
-     by gold corner marks as a technical drawing is. */
   .k-grain {
     position: absolute; inset: 0; pointer-events: none; opacity: 0.18; mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -219,14 +176,14 @@
     background-color: color-mix(in oklab, #000 18%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 12%, transparent);
   }
-  /* The plate's ground: fine dots, even to its edges. */
-  .k-plate::before {
+  .k-plate::before,
+  .k-gridground::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(circle, color-mix(in oklab, var(--color-ink) 17%, transparent) 0.6px, transparent 1px) 0 0 / 24px 24px;
+    @apply dotted;
   }
   .k-mark { position: absolute; width: 24px; height: 24px; color: var(--accent-on-night); }
   .k-mark::before, .k-mark::after { content: ""; position: absolute; background: currentColor; }
@@ -236,32 +193,19 @@
   .k-mark-tr { top: -12px; right: -12px; }
   .k-mark-bl { bottom: -12px; left: -12px; }
   .k-mark-br { bottom: -12px; right: -12px; }
-  /* A drawing's ground: fine dots on a 24px grid, even to the edges,
-     over a fine grain. Under a drawing or a figure only, never under
-     running text. */
   .k-gridground {
     position: relative;
     isolation: isolate;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: var(--grain-fine);
     background-size: 200px 200px;
   }
-  /* A night section lit for its figure: the grain, and a warm light
-     rising from below the figure, quieter than Ember, which stays the
-     page's one standout. */
   .k-lit {
     position: relative;
     isolation: isolate;
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
-      radial-gradient(60% 55% at var(--lit-x) var(--lit-y), color-mix(in oklab, var(--accent-on-night) 11%, transparent), transparent 75%);
+    background-image: var(--grain-fine), var(--light-lit);
     background-size: 200px 200px, auto;
   }
-  /* Three more lit nights, each night's tokens and the grain over it.
-     Overhead: one lamp above the section's middle, for a statement or a
-     closing line. Horizon: a low warm band along the foot, gold over
-     Ember's rust, for a section that hands over to the next. */
-  /* Under a lit ground's light night's graphite falls under 4.5:1, so on
-     every lit ground it is a step nearer the ink. */
+  /* Under a lit ground's light, night's graphite would fall below 4.5:1. */
   .theme-ember,
   .k-lit,
   .k-overhead,
@@ -275,25 +219,17 @@
     background-color: var(--night);
   }
   .k-overhead {
-    background-image: radial-gradient(70% 70% at 50% -10%, color-mix(in oklab, var(--accent-on-night) 17%, transparent), transparent 70%);
+    background-image: var(--light-overhead);
   }
   .k-horizon {
-    background-image:
-      radial-gradient(120% 50% at 50% 110%, color-mix(in oklab, var(--accent-on-night) 16%, transparent), transparent 60%),
-      radial-gradient(90% 35% at 50% 115%, color-mix(in oklab, var(--rust) 16%, transparent), transparent 60%);
+    background-image: var(--light-horizon);
   }
-  /* Ember turned round, rust from the top left and gold from the bottom
-     right, so two lit sections on one page never repeat; its lights
-     drift as Ember's do. */
   .theme-ember.k-mirrored {
     background-image:
       radial-gradient(70% 90% at var(--gold-x) calc(100% - var(--gold-y)), color-mix(in oklab, var(--accent-on-night) 20%, transparent), transparent 70%),
       radial-gradient(60% 80% at var(--rust-x) calc(100% - var(--rust-y)), color-mix(in oklab, var(--rust) 18%, transparent), transparent 70%);
   }
-  /* Halftone fall-off: dots that grow toward a section's foot, so it
-     fades into the next without a gradient. Small dots fade out as large
-     ones fade in, on one 12px grid. Under a drawing or a figure only, as
-     the fine dots are, in place of them. */
+  /* Small dots fade out as large ones fade in, on one 12px grid. */
   .k-halftone {
     position: absolute;
     inset: 0;
@@ -314,28 +250,19 @@
     background: radial-gradient(circle, color-mix(in oklab, var(--color-ink) 10%, transparent) 1.1px, transparent 1.6px) 6px 6px / 12px 12px;
     mask-image: linear-gradient(transparent 35%, #000 95%);
   }
-  .k-gridground::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: radial-gradient(circle, color-mix(in oklab, var(--color-ink) 17%, transparent) 0.6px, transparent 1px) 0 0 / 24px 24px;
-  }
-  /* Night inside a paper section: the night tokens back, for the one
-     thing on the paper that must keep its gold. */
   .theme-dark {
     --color-ivory: var(--night);
     --color-ink: var(--paper);
     --color-graphite: var(--graphite-on-night);
     --color-rule: var(--rule-on-night);
     --color-accent: var(--accent-on-night);
+    --color-panel: color-mix(in oklab, var(--paper) 4%, var(--night));
+    --color-raised: color-mix(in oklab, var(--paper) 8%, var(--night));
     color-scheme: dark;
     background-color: var(--color-ivory);
     color: var(--color-ink);
   }
-  /* Forced colours flatten every fill, which marks the page you are on
-     in the masthead: an underline marks it there instead. */
+  /* Forced colours drop the fill that marks the current page in the masthead. */
   @media (forced-colors: active) {
     [aria-current="page"] {
       text-decoration: underline;
@@ -345,15 +272,12 @@
   .font-serif {
     font-variant-numeric: lining-nums tabular-nums;
   }
-  /* A list's lines are prose too. */
   p,
   li {
     text-wrap: pretty;
   }
 }
 
-/* Sized so each of the hero's two lines fits the measure: a laptop sets
-   it in two lines, not four. */
 @utility t-hero {
   text-wrap: balance;
   font-family: var(--font-serif);
@@ -399,8 +323,7 @@
   }
 }
 
-/* A step under the section's heading: on a phone, where that heading
-   is 24px too, it steps down to keep its rank. */
+/* Smaller on a phone, where t-h2 is 24px too, to keep its rank. */
 @utility t-h3 {
   text-wrap: balance;
   font-family: var(--font-serif);
@@ -413,8 +336,6 @@
   }
 }
 
-/* A section's paragraph: the sans, at a size and an ink that read on
-   either ground. Never the thin serif. */
 @utility t-lede {
   font-family: var(--font-sans);
   font-weight: 400;
@@ -453,9 +374,7 @@
   line-height: 1rem;
 }
 
-/* A proposition's number, linking to its own address for citing. Inked
-   when its proposition is the target; a cited remark is inked whole
-   (`t-cited`), as its number is already ink. */
+/* A proposition's number, inked when its proposition is the target. */
 @utility t-cite {
   transition: color 120ms var(--ease-state);
   &:hover,
@@ -463,8 +382,7 @@
   :target > * > & {
     color: var(--color-ink);
   }
-  /* On touch, a hit area past the figure. Remarks stand closer than a
-     fingertip, so it stops short of the next one's. */
+  /* Remarks stand closer than a fingertip, so the hit area stops short of the next one's. */
   @media (pointer: coarse) {
     position: relative;
     &::after {
@@ -491,7 +409,6 @@
   text-wrap: pretty;
 }
 
-/* Label or number in the margin, words on the line. */
 @utility grid-cols-margin {
   grid-template-columns: calc(var(--margin) - 2.5rem) minmax(0, 1fr);
   column-gap: 2.5rem;
@@ -506,25 +423,35 @@
   @apply t-control rounded-control inline-flex h-10 pointer-coarse:h-11 cursor-pointer items-center gap-2 border border-rule bg-panel px-5 text-graphite transition-colors hover:border-graphite hover:bg-raised hover:text-ink;
 }
 
-/* A standalone link: control height on touch, so it can be hit. */
 @utility link {
   @apply t-control pointer-coarse:min-h-11 cursor-pointer items-center text-graphite underline decoration-current/40 underline-offset-4 transition-colors pointer-coarse:inline-flex hover:text-ink hover:decoration-current;
 }
 
-/* Fine dots: ink dots on a 24px grid, under a map or a drawing. Faded where it
-   is used, each place its own way. */
 @utility dotted {
   background: radial-gradient(circle, color-mix(in oklab, var(--color-ink) 17%, transparent) 0.6px, transparent 1px) 0 0 / 24px 24px;
 }
 
-/* A place in the phone's row of links: graphite, on
-   `panel` under the pointer, and the one you are on in ink on `raised`. */
 @utility nav-item {
-  @apply t-control rounded-control flex items-center whitespace-nowrap text-graphite transition-colors aria-[current]:bg-ink/7 aria-[current]:text-ink not-aria-[current]:hover:bg-ink/4 not-aria-[current]:hover:text-ink;
+  @apply t-control rounded-control hit flex items-center whitespace-nowrap text-graphite transition-colors aria-[current]:bg-ink/7 aria-[current]:text-ink not-aria-[current]:hover:bg-ink/4 not-aria-[current]:hover:text-ink;
 }
 
 @utility tap {
   @apply pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center;
+}
+
+/* A 44px hit area round a control's middle on touch, its look unchanged. */
+@utility hit {
+  @media (pointer: coarse) {
+    position: relative;
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      height: max(100%, 2.75rem);
+      translate: 0 -50%;
+    }
+  }
 }
 
 @utility link-inline {
@@ -537,10 +464,7 @@
   }
 }
 
-
-/* A drifting strip. The list is set twice to loop without a seam. Pauses
-   on hover, focus, hold and off screen; still and wrapped under reduced
-   motion. */
+/* The list is set twice, so the strip loops without a seam. */
 .marquee {
   overflow: hidden;
   mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
@@ -552,8 +476,7 @@
   animation: marquee 45s linear infinite;
 }
 
-/* Only where a pointer hovers: a tap leaves hover behind, and the strip
-   would never restart. */
+/* Only where a pointer hovers: a tap leaves hover behind, and the strip would never restart. */
 @media (hover: hover) {
   .marquee:hover .marquee-track {
     animation-play-state: paused;
@@ -572,6 +495,31 @@
   animation-play-state: paused;
 }
 
+/* data-bare and data-ruling are set by src/lib/reveal.ts while a grid, table or stepper arrives. */
+[data-arrive-grid][data-bare] { background-color: var(--color-ivory); border-color: transparent; }
+[data-arrive-grid][data-bare] > [aria-hidden] > * { opacity: 0; }
+[data-arrive-grid][data-ruling],
+[data-arrive-grid][data-ruling] > [aria-hidden] > * {
+  transition: background-color var(--reveal-turn), border-color var(--reveal-turn), opacity var(--reveal-turn);
+}
+
+.k-panel[data-bare] { background: transparent; box-shadow: 0 0 0 1px transparent; }
+.k-panel[data-bare] .k-panel-well { background: transparent; }
+.k-panel[data-ruling],
+.k-panel[data-ruling] .k-panel-well { transition: background-color var(--reveal-turn), box-shadow var(--reveal-turn); }
+
+[data-arrive-steps][data-bare] .k-badge-gold { color: var(--color-ink); border-color: color-mix(in oklab, var(--color-ink) 22%, var(--color-ivory)); }
+[data-arrive-steps][data-bare] .text-accent { color: var(--color-ink); }
+[data-arrive-steps][data-ruling] :is(.k-badge, .text-accent) { transition: color var(--reveal-turn); }
+/* The edge stays plain while reveal.ts draws a gold ring round it. */
+[data-arrive-steps][data-ruling] .k-badge-gold { border-color: color-mix(in oklab, var(--color-ink) 22%, var(--color-ivory)); }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes line-in {
+  from { transform: translateY(125%); }
+}
 @keyframes marquee {
   to {
     transform: translateX(-50%);
@@ -589,7 +537,6 @@
     animation: none;
   }
 
-  /* The list itself wraps too, or the names past the edge are lost. */
   .marquee-track > ul {
     flex-shrink: 1;
     flex-wrap: wrap;
@@ -601,9 +548,6 @@
   }
 }
 
-/* The kit: the patterns every page builds from, as the design language
-   names them. Each is one level deep: a panel holds rows ruled apart,
-   never a box in a box. Gold marks the one thing a pattern points at. */
 @layer components {
   /* A panel on paper is night, so it stands out from the paper. */
   .theme-light .k-panel {
@@ -615,9 +559,7 @@
     color-scheme: dark;
     color: var(--color-ink);
   }
-  /* A map's cards on paper stay paper, in stone: a frame of stone over
-     the ground and a well lifted toward white, so a figure of several
-     cards is not a row of night blocks. Tables and logs stay night. */
+  /* A map's cards on paper stay paper, in stone, so several cards are not a row of night blocks. */
   .theme-light .k-panel.k-panel-stone {
     --color-ivory: var(--paper);
     --color-ink: var(--night);
@@ -629,23 +571,10 @@
     background: color-mix(in oklab, #b9b0a2 30%, var(--paper));
   }
   .theme-light .k-panel-stone .k-panel-well { background: color-mix(in oklab, #fff 55%, var(--paper)); }
-  /* A night field set on paper re-mixes its surfaces. */
-  .theme-dark {
-    --color-panel: color-mix(in oklab, var(--paper) 4%, var(--night));
-    --color-raised: color-mix(in oklab, var(--paper) 8%, var(--night));
-  }
 
-  /* The panel: every set of rows on the site, a comparison, a table or a
-     log alike. A frame carries small labels at its head and a footer
-     line at its foot; the rows sit in one well inset in it, ruled apart.
-     One face, one size. Only the Hypha side of a comparison is gold. */
   .k-panel { display: flex; flex-direction: column; align-self: start; background: color-mix(in oklab, var(--color-ink) 7%, var(--color-ivory)); border-radius: 16px; padding: 0 0.25rem 0.25rem; font-size: 1rem; line-height: 1.5rem; box-shadow: 0 0 0 1px var(--color-rule); }
   .k-panel-hypha { box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent-on-night) 70%, transparent); }
-  /* A panel standing as a card in a grid row: as tall as its row, its
-     well taking the rest. */
   .k-panel-card { align-self: stretch; }
-  /* Its well's words as the comparison's: muted, and in ink on the
-     panel the page points at. */
   .k-panel-card .k-panel-well { color: color-mix(in oklab, var(--color-ink) 72%, var(--color-ivory)); }
   .k-panel-card.k-panel-hypha .k-panel-well { color: var(--color-ink); }
   .k-panel-head { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 1rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-graphite); }
@@ -654,34 +583,33 @@
   .k-panel-well { background: color-mix(in oklab, var(--color-ink) 1.5%, var(--color-ivory)); border-radius: 12px; }
   .k-panel-well > * + * { border-top: 1px solid var(--color-rule); }
   .k-panel-row { padding: 0.75rem 1rem; line-height: 1.5rem; }
+  .k-code-fault { position: relative; }
+  .k-code-fault::after {
+    content: ""; position: absolute; inset: auto 0 -0.3em; height: 4px; background: var(--color-accent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4'%3E%3Cpath d='M0 2 Q1.5 0 3 2 T6 2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") repeat-x 0 0 / 6px 4px;
+  }
   .k-panel-foot { margin-top: auto; padding: 0.75rem 1rem 0.5rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-graphite); }
-  /* Compare (Compare.astro): the before and after as two panels of the
-     same rows, the Hypha one gold at its edge, and one outcome under
-     both, after the gold tick. */
   .k-compare > li { align-self: stretch; }
-  /* A comparison's names state the two sides, so they stand in weight,
-     and the Hypha side's gold edge is drawn heavier than a map's. */
-  .k-compare .k-panel-name { font-weight: 500; font-size: 1rem; }
+  .k-compare .k-panel-name { font-size: 1rem; }
   .k-compare .k-panel-hypha { box-shadow: 0 0 0 1.5px var(--accent-on-night); }
-  /* On the night panel its labels and footer are lifted toward ink, and
-     its note, which names Hypha, takes the gold with its name. */
   .k-compare .k-panel-hypha :is(.k-compare-row dt, .k-panel-foot) { color: color-mix(in oklab, var(--color-ink) 66%, var(--color-ivory)); }
   .k-compare .k-panel-hypha .k-panel-head > span:not(.k-panel-name) { color: var(--accent-on-night); }
-  /* The side before Hypha in stone laid thin over the ground, a mid
-     tone with quiet text: plainly lighter and colder than the Hypha
-     side, never brighter, so the night and gold keep the focus. */
-  .k-compare > li:not(.k-panel-hypha) { background: rgb(207 202 194 / 0.16); }
-  .k-compare > li:not(.k-panel-hypha) .k-panel-well { background: rgb(207 202 194 / 0.10); }
-  .k-compare > li:not(.k-panel-hypha) .k-panel-well > * + * { border-top-color: rgb(207 202 194 / 0.14); }
-  .k-compare > li:not(.k-panel-hypha) :is(.k-panel-name, .k-compare-row dd) { color: rgb(226 222 216 / 0.92); }
+  /* The side before Hypha in stone, and both sides while even (data-even, src/lib/reveal.ts). */
+  .k-compare > li:not(.k-panel-hypha),
+  .k-compare[data-even] > .k-panel-hypha { background: rgb(207 202 194 / 0.16); }
+  .k-compare > li:not(.k-panel-hypha) .k-panel-well,
+  .k-compare[data-even] > .k-panel-hypha .k-panel-well { background: rgb(207 202 194 / 0.10); }
+  .k-compare > li:not(.k-panel-hypha) .k-panel-well > * + *,
+  .k-compare[data-even] > .k-panel-hypha .k-panel-well > * + * { border-top-color: rgb(207 202 194 / 0.14); }
+  .k-compare > li:not(.k-panel-hypha) :is(.k-panel-name, .k-compare-row dd),
+  .k-compare[data-even] > .k-panel-hypha :is(.k-panel-name, .k-compare-row dd) { color: rgb(226 222 216 / 0.92); }
   /* Opaque, so Ember's light under the panel never takes it below 4.5:1. */
-  .k-compare > li:not(.k-panel-hypha) :is(.k-compare-row dt, .k-panel-head > span:not(.k-panel-name), .k-panel-foot) { color: rgb(207 202 194); }
+  .k-compare > li:not(.k-panel-hypha) :is(.k-compare-row dt, .k-panel-head > span:not(.k-panel-name), .k-panel-foot),
+  .k-compare[data-even] > .k-panel-hypha :is(.k-compare-row dt, .k-panel-head > span:not(.k-panel-name), .k-panel-foot) { color: rgb(207 202 194); }
   .k-compare-row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; }
   .k-compare-row dt { color: var(--color-graphite); white-space: nowrap; }
   .k-compare-outcome { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1.75rem; font-size: 1.25rem; line-height: 1.75rem; color: var(--color-ink); text-align: left; }
 
-  /* A table set in the panel: its header row on the frame, its body the
-     well. */
   .k-panel table { width: 100%; border-collapse: separate; border-spacing: 0; }
   .k-panel th { text-align: left; font-weight: 400; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-graphite); padding: 0.5rem 1rem; }
   .k-panel td { padding: 0.75rem 1rem; vertical-align: top; line-height: 1.5rem; background: color-mix(in oklab, var(--color-ink) 1.5%, var(--color-ivory)); }
@@ -692,24 +620,17 @@
   .k-panel tbody tr:last-child td:last-child { border-bottom-right-radius: 12px; }
   .k-tag { display: inline-block; margin-left: 0.25rem; border: 1px solid var(--color-rule); border-radius: 4px; padding: 0 0.5rem; font-size: 0.75rem; line-height: 1.25rem; color: var(--color-graphite); vertical-align: 0.05em; }
 
-  /* A tick is a bare mark, never a box: a filled square reads as a form's
-     checkbox. Gold where something is done or proven, graphite when quiet. */
   .k-tick { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; flex-shrink: 0; color: var(--accent-on-night); }
   .k-tick svg { width: 100%; height: 100%; stroke-width: 2.5; }
   .k-tick-quiet { color: var(--color-graphite); }
 
-  /* A point beside an artefact: a bare icon on the title's line, then
-     the title and its line. No tile: the icon marks, the words lead. */
   .k-point { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.75rem; align-items: start; }
   .k-point-icon { display: flex; align-items: center; height: 1.5rem; color: var(--color-graphite); }
   .k-point-icon svg { width: 1.25rem; height: 1.25rem; }
-  /* The icon's box is its title's line, so it centres on it: a body
-     title's 24px, a card title's 28px, then 32px from 48rem. */
+  /* The icon's box is its title's line height, so it centres on it. */
   .k-point:has(.t-h3) .k-point-icon { height: 1.75rem; }
   @media (width >= 48rem) { .k-point:has(.t-h3) .k-point-icon { height: 2rem; } }
 
-  /* A map of concepts: cards in a strict grid, each relation in its own
-     cell between two, a label on its line. Labels, never links. */
   .k-map { display: grid; grid-template-columns: minmax(0, 1fr) 7rem minmax(0, 1fr); grid-template-rows: auto 5.5rem auto; }
   .k-map:has(.k-badge) { grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr); grid-template-rows: auto 4.5rem auto; }
   .k-concept { padding: 1rem; border-radius: 16px; background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-rule); }
@@ -719,58 +640,25 @@
   .k-relation-h::before { left: 0; right: 0; top: 50%; height: 1px; }
   .k-relation-v::before { top: 0; bottom: 0; left: 50%; width: 1px; }
   .k-relation span { position: relative; font-size: 0.75rem; line-height: 1rem; color: var(--color-graphite); background: var(--color-ivory); border: 1px solid var(--color-rule); border-radius: 999px; padding: 0.25rem 0.5rem; white-space: nowrap; }
-  /* Flat: nothing on the page casts a shadow or stands on an edge. A
-     card, a panel and a badge are each drawn by a hairline in the
-     rule's colour; gold edges only what a figure points at. Depth is
-     the isometric drawings'. Every icon that marks a step or a node
-     takes a badge: a circle drawn by a hairline, open to the ground, a
-     stop on the line it sits on; where a line runs behind it, it is
-     filled with the ground's own colour. Its glyph is under half its
-     width, 16 in 36 and 20 in 44, since a circle holds less than a
-     square. Containers have rounded corners
-     and every connective (a badge, a relation's pill, a direction cue)
-     is round. */
+  /* Each badge rule is doubled with `.k-relation` to outweigh `.k-relation span`. */
   .k-badge, .k-relation .k-badge { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid color-mix(in oklab, var(--color-ink) 22%, var(--color-ivory)); border-radius: 999px; color: var(--color-ink); background: transparent; transition: color 300ms ease-out, border-color 300ms ease-out; }
   .k-badge svg { width: 1rem; height: 1rem; stroke-width: 1.6; }
   .k-badge-lg, .k-relation .k-badge-lg { width: 2.75rem; height: 2.75rem; }
   .k-relation .k-badge { background: var(--color-ivory); }
   .k-badge-lg svg { width: 1.25rem; height: 1.25rem; }
-  /* A direction cue, an arrow on a seam, is round: it names nothing. */
-  .k-badge-round, .k-relation .k-badge-round { border-radius: 999px; background: var(--color-ivory); color: var(--color-graphite); border-color: var(--color-rule); }
+  .k-badge-round, .k-relation .k-badge-round { background: var(--color-ivory); color: var(--color-graphite); border-color: var(--color-rule); }
   .k-badge-gold { color: var(--accent-on-night); border-color: var(--accent-on-night); }
   .theme-light .k-badge-gold { color: var(--color-accent); border-color: var(--color-accent); }
-  /* Before a map assembles (src/lib/map.ts) its cards and labels are
-     veiled and its lines undrawn; only the script sets this. */
-  .k-map[data-veiled] :is(.k-concept, .k-relation span) { opacity: 0; }
-  .k-map[data-veiled] .k-relation::before { opacity: 0; }
-  /* Switched off, before a comparison's Hypha panel turns on
-     (src/lib/power.ts): in the Disposable panel's greys. While it turns
-     on, each part's colours go over at its own moment. */
-  .k-compare[data-dim] > .k-panel-hypha { background: rgb(207 202 194 / 0.16); box-shadow: 0 0 0 1.5px rgb(207 202 194 / 0.14); }
-  /* The Hypha panel's rows hold its grey each, so each turns on alone. */
-  .k-compare:is([data-dim], [data-powering]) > .k-panel-hypha .k-panel-well { overflow: hidden; }
-  .k-compare[data-dim] > .k-panel-hypha .k-panel-well { background: transparent; }
-  .k-compare[data-dim] > .k-panel-hypha .k-compare-row { background: rgb(207 202 194 / 0.10); }
-  .k-compare[data-dim] > .k-panel-hypha .k-panel-well > * + * { border-top-color: rgb(207 202 194 / 0.14); }
-  .k-compare[data-dim] > .k-panel-hypha :is(.k-panel-name, .k-panel-well, .k-compare-row dd) { color: rgb(226 222 216 / 0.92); }
-  .k-compare[data-dim] > .k-panel-hypha :is(.k-compare-row dt, .k-panel-head > span:not(.k-panel-name), .k-panel-foot) { color: rgb(207 202 194); }
-  .k-compare[data-powering] :is(.k-panel, .k-panel *) { transition: background-color 700ms var(--ease-state), color 700ms var(--ease-state), box-shadow 700ms var(--ease-state), border-color 700ms var(--ease-state), scale 900ms var(--ease-state); transition-delay: var(--on, 0ms); }
-  /* The other panel steps back and the Hypha panel forward, and while
-     it turns on its gold edge is drawn round it from the top, both ways,
-     meeting at its foot. */
+  /* Set by src/lib/map.ts until the map arrives. */
+  .k-map[data-veiled] :is(.k-panel, .k-relation) { opacity: 0; }
   .k-compare > li { scale: 0.97; }
   .k-compare > .k-panel-hypha { position: relative; scale: 1.03; }
-  .k-compare[data-dim] > li { scale: 1; }
-  .k-compare[data-powering] > .k-panel-hypha { box-shadow: 0 0 0 1.5px rgb(207 202 194 / 0.14); }
-  .k-compare:is([data-dim], [data-powering]) > .k-panel-hypha::after {
-    content: ""; position: absolute; inset: -1.5px; border: 1.5px solid var(--accent-on-night); border-radius: 17.5px; pointer-events: none;
-    --frame: 0deg;
-    mask-image: conic-gradient(#000 var(--frame), transparent 0 calc(360deg - var(--frame)), #000 0);
-  }
-  .k-compare[data-powering] > .k-panel-hypha::after { --frame: 180deg; transition: --frame 1400ms var(--ease-state); }
-  /* On a phone the map keeps its shape, tighter: the cards' padding
-     and the relation column shrink, the column to just the width of its
-     longest label, which stays on one line as everywhere else. */
+  /* data-even, data-bare and data-winning are set by src/lib/reveal.ts as the Hypha panel wins. */
+  .k-compare[data-even] > li { scale: 1; }
+  .k-compare[data-even] > .k-panel-hypha { box-shadow: 0 0 0 1.5px rgb(207 202 194 / 0.14); }
+  .k-compare[data-bare] > li.k-panel { background: transparent; box-shadow: 0 0 0 1.5px transparent; }
+  .k-compare[data-bare] > li.k-panel .k-panel-well { background: transparent; }
+  .k-compare[data-winning] :is(.k-panel, .k-panel *) { transition: background-color var(--reveal-turn), color var(--reveal-turn), box-shadow var(--reveal-turn), border-color var(--reveal-turn), scale var(--reveal-turn); }
   @media (width < 40rem) {
     .k-map { grid-template-columns: minmax(0, 1fr) 5.5rem minmax(0, 1fr); grid-template-rows: auto 3.5rem auto; }
     .k-map:has(.k-badge) { grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); grid-template-rows: auto 3rem auto; }
@@ -779,32 +667,11 @@
     .k-map .k-panel-head { padding: 0.5rem 0.75rem; }
   }
 
-  /* Hypha's four levels round the jig, called out as a drawing is
-     annotated: where the drawing is held, the Factory over it, the
-     Language right, the Components under it and the Ontology left, each
-     beside the corner of the template that carries its icon, a hairline
-     reaching toward it; no box. Lit gold with the corner while the
-     bushing presses that way (JigBoard's --lit). Elsewhere the four stand
-     under the drawing two by two, no hairlines. */
-  .k-callout { --lit-c: color-mix(in oklab, var(--accent-on-night) calc(var(--lit, 0) * 100%), var(--color-ink)); position: relative; max-width: 16rem; }
-  .k-callout-name { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; color: var(--lit-c); }
-  .k-callout-body { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.25rem; color: color-mix(in oklab, var(--color-ink) 66%, var(--color-ivory)); }
-  .k-callout-link { display: inline-block; margin-top: 0.75rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-ink); }
-
-  /* The landing's turn (src/lib/turn.ts), on its own Ember: a ground that
-     stays with the screen, its gold travelling as the page scrolls, from
-     under the board to the top right, the rust coming round to the
-     bottom left. Two steps on one drawing: the principle with the jig,
-     then Hypha with its levels on it. On a low screen it all runs down
-     the page; on a taller one the heading turns in place over the
-     drawing; on one tall enough for the whole stage, the stage is held
-     while it turns. With reduced motion it is simply whole. */
+  /* The landing's turn (src/lib/turn.ts): run down the page on a low screen, turned in place on a taller one, held on one tall enough for the whole stage. */
+  /* The turn draws its own light in .k-turn-ground, in place of Ember's. */
   .k-turn-section { background-image: none; }
-  /* A section's padding, which the stage keeps from the screen's edges. */
   .k-turn { --pad: 3rem; position: relative; @media (width >= 48rem) { --pad: 4rem; } }
-  /* The section's whole height under it, held with the screen, so its
-     light never ends at an edge inside the section. Ember's two lights,
-     wide and soft as Ember's own, moved gently by the scroll. */
+  /* Held with the screen over the section's whole height, so its light never ends at an edge inside it. */
   .k-turn-ground {
     --p: 0;
     @media (prefers-reduced-motion: reduce) { --p: 1; }
@@ -820,40 +687,37 @@
   .k-turn [data-say="bound"] { order: 1; }
   .k-turn .k-jig-levels-jig { order: 2; }
   .k-turn [data-say="hypha"] { order: 3; margin-top: 2rem; }
-  .k-turn [data-level-for="Factory"] { order: 4; }
-  .k-turn [data-level-for="Language"] { order: 5; }
-  .k-turn [data-level-for="Ontology"] { order: 6; }
-  .k-turn [data-level-for="Components"] { order: 7; }
-  /* Hypha's levels arrive on the drawing with its heading, one after
-     another clockwise from the top. */
+  .k-turn [data-level-for="Language"] { order: 4; }
+  .k-turn [data-level-for="Ontology"] { order: 5; }
+  .k-turn [data-level-for="Components"] { order: 6; }
+  .k-turn [data-level-for="Factory"] { order: 7; }
   @media (prefers-reduced-motion: no-preference) {
-    .k-turn .k-callout { transition: opacity 400ms var(--ease-state) var(--arrive, 0ms); }
-    .k-turn .k-callout::after { transition: transform 450ms cubic-bezier(0.65, 0, 0.35, 1) var(--arrive, 0ms); }
-    .k-turn [data-level] { transition: opacity 400ms var(--ease-state) var(--arrive, 0ms); }
-    [data-step="bound"] .k-callout { opacity: 0; transition-delay: 0ms; }
-    [data-step="bound"] .k-callout::after { transition-delay: 0ms; }
+    .k-turn [data-level] { transition: opacity 300ms var(--ease-state) var(--arrive, 0ms); }
     [data-step="bound"] [data-level] { opacity: 0; transition-delay: 0ms; }
-    .k-turn :is([data-level-for="Factory"], [data-name="Factory"]) { --arrive: 300ms; }
-    .k-turn :is([data-level-for="Language"], [data-name="Language"]) { --arrive: 450ms; }
-    .k-turn :is([data-level-for="Components"], [data-name="Components"]) { --arrive: 600ms; }
-    .k-turn :is([data-level-for="Ontology"], [data-name="Ontology"]) { --arrive: 750ms; }
+    .k-turn [data-name="Language"] { --arrive: 150ms; }
+    .k-turn [data-name="Ontology"] { --arrive: 200ms; }
+    .k-turn [data-name="Components"] { --arrive: 250ms; }
+    .k-turn [data-name="Factory"] { --arrive: 300ms; }
   }
-  /* The heading turns in place over the drawing as it passes the
-     screen's middle. */
   @media (prefers-reduced-motion: no-preference) and (height >= 34rem) {
     .k-turn-mark { top: 40%; }
     .k-turn-stage { display: block; }
     .k-turn-words { display: grid; }
-    .k-turn-say { grid-area: 1 / 1; transition: opacity 350ms var(--ease-state), visibility 0ms linear 0ms; }
+    .k-turn-say { grid-area: 1 / 1; transition: visibility 0ms linear 0ms; }
     .k-turn [data-say="hypha"] { margin-top: 0; }
+    .k-turn-say .k-line-in { transition: transform 500ms var(--ease-glide) calc(200ms + var(--n, 0) * 60ms); }
+    .k-turn-say .k-line + .k-line > .k-line-in { --n: 1; }
+    .k-turn-say .t-lede { transition: opacity 300ms var(--ease-state) 260ms; }
     [data-step="bound"] > .k-turn-words > [data-say="hypha"],
-    [data-step="hypha"] > .k-turn-words > [data-say="bound"] { opacity: 0; visibility: hidden; transition: opacity 250ms var(--ease-state), visibility 0ms linear 250ms; }
+    [data-step="hypha"] > .k-turn-words > [data-say="bound"] {
+      visibility: hidden; transition: visibility 0ms linear 300ms;
+      & .k-line-in { transition: transform 220ms cubic-bezier(0.7, 0, 0.84, 0) calc(var(--n, 0) * 40ms); }
+      & .t-lede { opacity: 0; transition: opacity 180ms var(--ease-state); }
+    }
+    [data-step="bound"] > .k-turn-words > [data-say="hypha"] .k-line-in { transform: translateY(125%); }
+    [data-step="hypha"] > .k-turn-words > [data-say="bound"] .k-line-in { transform: translateY(-125%); }
   }
-  /* Held where the screen is tall enough for the whole stage at every
-     width (the tallest needs 867px): the heading and the drawing stay on
-     the screen, centred and at least a section's padding from its top,
-     for a stretch of scroll, and Hypha arrives part way through it.
-     src/lib/turn.ts gives the stage's height as --stage-h. */
+  /* 55rem: the tallest stage needs 867px. src/lib/turn.ts sets --stage-h. */
   @media (prefers-reduced-motion: no-preference) and (height >= 55rem) {
     .k-turn {
       --stretch: clamp(500px, 90svh, 800px);
@@ -863,87 +727,46 @@
     .k-turn-stage { position: sticky; top: var(--stage-top); }
     .k-turn-mark { top: calc(50svh - var(--stage-top) + 0.45 * var(--stretch)); }
   }
-  /* On a narrow or low screen: the heading, the drawing and the four
-     levels, two by two, the Factory and the Components first, laid out
-     in a screen less a padding above and below: the heading at its top,
-     the levels at its foot and the drawing centred between them; only
-     the heading and the icons on the drawing change. */
   @media (prefers-reduced-motion: no-preference) and (height >= 34rem) and ((width < 64rem) or (height < 50rem)) {
     .k-turn-stage { display: flex; flex-direction: column; min-height: calc(100svh - 2 * var(--pad)); }
     .k-turn .k-jig-levels { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr auto auto; gap: 2rem 1.5rem; margin-top: 2rem; }
-    .k-turn .k-jig-levels-jig { grid-column: 1 / -1; order: 0; align-self: center; width: 100%; max-width: 20rem; justify-self: center; }
-    .k-turn .k-jig-levels > .k-callout { opacity: 1; }
-    .k-turn [data-level-for="Factory"] { order: 1; }
-    .k-turn [data-level-for="Components"] { order: 2; }
-    .k-turn [data-level-for="Language"] { order: 3; }
-    .k-turn [data-level-for="Ontology"] { order: 4; }
+    .k-turn .k-jig-levels-jig { grid-column: 1 / -1; order: 0; align-self: center; width: 100%; max-width: 32rem; justify-self: center; margin-bottom: 1.25rem; }
+    .k-turn [data-level-for="Language"] { order: 1; }
+    .k-turn [data-level-for="Ontology"] { order: 2; }
+    .k-turn [data-level-for="Components"] { order: 3; }
+    .k-turn [data-level-for="Factory"] { order: 4; }
   }
-  /* On a wide, tall screen: the callouts round the drawing, the
-     Factory over it, the Language right, the Components under it and the
-     Ontology left, each beside the corner that carries its icon. */
   @media (width >= 64rem) and (height >= 50rem) and (prefers-reduced-motion: no-preference) {
-    .k-turn .k-jig-levels { display: grid; margin-top: 2rem; grid-template-columns: 16rem minmax(0, 30rem) 16rem; grid-template-rows: auto auto auto; justify-content: center; gap: 0.5rem 2.5rem; align-items: center; }
-    .k-turn .k-jig-levels-jig { grid-area: 2 / 2; }
-    .k-turn [data-level-for="Factory"] { grid-area: 1 / 2; justify-self: center; text-align: center; padding-bottom: 2rem; }
-    .k-turn [data-level-for="Components"] { grid-area: 3 / 2; justify-self: center; text-align: center; padding-top: 2rem; }
-    .k-turn [data-level-for="Language"] { grid-area: 2 / 3; }
-    .k-turn [data-level-for="Ontology"] { grid-area: 2 / 1; justify-self: end; text-align: right; }
-    .k-turn :is([data-level-for="Factory"], [data-level-for="Components"]) .k-callout-name { justify-content: center; }
-    .k-callout::after { content: ""; position: absolute; background: color-mix(in oklab, var(--accent-on-night) calc(var(--lit, 0) * 100%), var(--color-graphite)); opacity: calc(0.6 + var(--lit, 0) * 0.4); }
-    [data-level-for="Factory"]::after { left: 50%; bottom: 0; width: 1px; height: 1.5rem; transform-origin: bottom; }
-    [data-level-for="Components"]::after { left: 50%; top: 0; width: 1px; height: 1.5rem; transform-origin: top; }
-    [data-level-for="Language"]::after { right: calc(100% + 0.75rem); top: 0.75rem; width: 2rem; height: 1px; transform-origin: left; }
-    [data-level-for="Ontology"]::after { left: calc(100% + 0.75rem); top: 0.75rem; width: 2rem; height: 1px; transform-origin: right; }
-    [data-step="bound"] :is([data-level-for="Factory"], [data-level-for="Components"])::after { transform: scaleY(0); }
-    [data-step="bound"] :is([data-level-for="Language"], [data-level-for="Ontology"])::after { transform: scaleX(0); }
+    .k-turn .k-jig-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr auto; gap: 1rem 2.5rem; margin-top: 2rem; }
+    .k-turn .k-jig-levels-jig { grid-area: 1 / 1 / 2 / -1; justify-self: center; align-self: center; width: min(100%, 64rem, (100svh - 37rem) * 1.87); margin-bottom: 1rem; }
+    .k-turn .k-callout { grid-row: 2; }
   }
 
-
-  /* A figure: a sourced number, large, its line and its source. */
   .k-figure { background: var(--color-panel); border-radius: 16px; padding: 1.5rem; }
-  /* A figure that is its source's link: the whole card leaves the site,
-     a step brighter under the pointer, its source inked. */
   .k-figure-link { color: inherit; transition: background-color 120ms var(--ease-state); }
   .k-figure-link .k-figure-source { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 2px; transition: color 120ms var(--ease-state), text-decoration-color 120ms var(--ease-state); }
   .k-figure-link:hover { background: var(--color-raised); }
   .k-figure-link:hover .k-figure-source { color: var(--color-ink); text-decoration-color: currentColor; }
   .k-figure-number { font-family: var(--font-serif); font-weight: 400; font-size: 3rem; letter-spacing: -0.04em; line-height: 1; @media (width >= 48rem) { font-size: 4rem; } @media (width >= 64rem) { font-size: 5rem; } }
 
-  /* A figure's number rising from its base line (src/lib/rise.ts):
-     each character its own box, clipped only below. */
+  /* Room under the line for descenders, so it can slide on its base line in and out of its mask. */
+  .k-line { display: block; overflow: clip; padding-bottom: 0.16em; margin-bottom: -0.16em; }
+  .k-line-in { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .k-hero-line > .k-line-in { animation: line-in 700ms cubic-bezier(0.25, 1, 0.5, 1) 60ms backwards; }
+    .k-hero-line + .k-hero-line > .k-line-in { animation-delay: 95ms; }
+    /* src/lib/reveal.ts slides these up line by line; without scripts they only fade in. */
+    .k-hero-words { animation: fade-in 400ms var(--ease-glide) 180ms backwards; }
+  }
+  /* A number rising from its base line (src/lib/rise.ts), clipped only below. */
   .k-rise { display: inline-block; clip-path: inset(-0.5em -0.5em 0 -0.5em); }
   .k-rise > span { display: inline-block; white-space: pre; }
 
-  /* A sheet: a document lying on paper, nothing under it. */
   .k-sheet { background: #fbf9f5; color: var(--night); border-radius: 16px; box-shadow: 0 0 0 1px var(--color-rule); }
 
-  /* A statement: one line at poster scale, over the sand. */
   .k-statement { font-family: var(--font-serif); font-weight: 400; font-size: 3rem; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; @media (width >= 48rem) { font-size: 4rem; } @media (width >= 64rem) { font-size: 5rem; } }
-}
 
-
-
-/* A short page: on a window taller than the page, the section before
-   the closing (or the last, on a page without one) takes the room left,
-   its ground stretched and its words in its middle, so the closing and
-   the footer meet the bottom with no bare night above them. */
-main > :has(+ .k-closing),
-main > section:last-of-type:not(.k-closing) {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-main > :has(+ .k-closing) > *,
-main > section:last-of-type:not(.k-closing) > * {
-  width: 100%;
-}
-
-@layer components {
-  /* Grounds that follow what is shown (/haf's hero, steps and hood, the
-     landing's turn): each a layer over Ember, under its grain and
-     halftone, shown while its chapter is on, cross-fading between them;
-     a section with no chapter on keeps Ember itself. */
+  /* Grounds that follow the chapter shown (data-chapter, set by the page's script), cross-fading over Ember. */
   .grounds { display: contents; }
   .grounds > div {
     position: absolute;
@@ -959,25 +782,34 @@ main > section:last-of-type:not(.k-closing) > * {
   .grounds[data-chapter="mirrored"] > [data-ground="mirrored"],
   .grounds[data-chapter="horizon"] > [data-ground="horizon"] { opacity: 1; }
   [data-ground="overhead"] {
-    background-image: radial-gradient(70% 70% at 50% -10%, color-mix(in oklab, var(--accent-on-night) 17%, transparent), transparent 70%);
+    background-image: var(--light-overhead);
   }
   [data-ground="lit"] {
-    background-image: radial-gradient(60% 55% at var(--lit-x) var(--lit-y), color-mix(in oklab, var(--accent-on-night) 11%, transparent), transparent 75%);
-    animation: lit-drift 19s steps(50) infinite alternate;
+    background-image: var(--light-lit);
   }
   .grounds > [data-ground="mirrored"] {
-    background-color: #1a150f;
+    background-color: var(--ember);
     background-image:
       radial-gradient(70% 90% at var(--gold-x) calc(100% - var(--gold-y)), color-mix(in oklab, var(--accent-on-night) 20%, transparent), transparent 70%),
       radial-gradient(60% 80% at var(--rust-x) calc(100% - var(--rust-y)), color-mix(in oklab, var(--rust) 18%, transparent), transparent 70%);
-    animation: ember-drift 26s steps(70) infinite alternate;
   }
   [data-ground="horizon"] {
-    background-image:
-      radial-gradient(120% 50% at 50% 110%, color-mix(in oklab, var(--accent-on-night) 16%, transparent), transparent 60%),
-      radial-gradient(90% 35% at 50% 115%, color-mix(in oklab, var(--rust) 16%, transparent), transparent 60%);
+    background-image: var(--light-horizon);
   }
   @media (prefers-reduced-motion: reduce) {
-    .grounds > div { transition: none; animation: none; }
+    .grounds > div { transition: none; }
   }
+}
+
+/* A short page: the section before the closing (or the last) takes the room left, so the footer meets the bottom. Relies on main's flex column in src/layouts/Base.astro. */
+main > :has(+ .k-closing),
+main > section:last-of-type:not(.k-closing) {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+main > :has(+ .k-closing) > *,
+main > section:last-of-type:not(.k-closing) > * {
+  width: 100%;
 }

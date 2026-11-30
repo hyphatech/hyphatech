@@ -1,18 +1,8 @@
 ---
 import type { AstroComponent } from "@lucide/astro";
 
-/* One set: Lucide, on one ladder, as the type has one: a glyph is 16px
-   beside words (`sm`) or 20px heading a point or a card (`md`), and a
-   badge holds the same two, 16 in its 36px circle (`k-badge`) and 20 in
-   its 44px (`k-badge-lg`), only where a badge heads a column of its own.
-   Nothing larger: a big icon cheapens what it stands for. The stroke is
-   scaled by the size, so the LINE is 1.35px whichever is asked for: a
-   set drawn at one stroke-width and rendered at two sizes has two
-   weights in it. Icons beside words are `sm` and
-   say nothing to a screen reader; the words do. `cap` follows the type
-   it heads, its drawing as tall as the capitals; beside the slab's
-   stems a 1.35px line reads as a hairline, so its line is 2.25px, held
-   by a stroke the scaling leaves alone. */
+/* The stroke is scaled by the size, so every icon draws the same 1.35px
+   line; `cap`, as tall as the capitals, holds 2.25px beside the slab. */
 interface Props {
   icon: AstroComponent;
   size?: "sm" | "md" | "cap";

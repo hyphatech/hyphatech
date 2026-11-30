@@ -28,41 +28,9 @@ import Cloud from "@lucide/astro/icons/cloud";
 import ShieldCheck from "@lucide/astro/icons/shield-check";
 import BookOpenCheck from "@lucide/astro/icons/book-open-check";
 
-/* For an owner whose business runs on software grown tangled and costly
-   to change, not for an engineer: no git, repositories or stack in its
-   copy. It is about them before it is about Hypha, one story with
-   nothing said twice: their problem and what changes, whether it covers
-   what they run, how it is done, what stays theirs, and how it starts. It never repeats
-   the landing's argument. Each claim is shown in a pattern of the kit:
-
-   top     the offer, its second line in gold, on Ember
-   start   the six problems an owner knows, each with what changes, on
-           paper
-   scope   what is modernised: the system behind and what people use to
-           reach it, as the kit's points, on Ember mirrored
-   steps   the engagement's four steps, as Hypha sells them, on
-           paper: the business learned once, each part read and moved
-           in turn, all of it kept current. Each with
-           what you keep and one example carried through: Foundation the
-           map of a business, Reading one part's rules, Moving its log
-   hypha   Hypha's card: the care of experts, the speed of agents, what
-           working with Hypha gives, on Ember
-   yours   what the business keeps, as the kit's points, on paper
-   first   it starts with a conversation: the ask and its button beside
-           what happens, in order, as a stepper, on lit night
-   build   the ways in
-
-   Every example (the business, its rules, the log) is illustrative, never
-   a figure an engagement measured. No price, no competitor. */
-
 const subject = (s: string) => `mailto:hello@hyphatech.io?subject=${encodeURIComponent(s)}`;
 const two = (n: number) => String(n).padStart(2, "0");
 
-/* One part as a Reading finds it, an example: a few of invoicing's
-   rules, each with who confirmed it, one that nobody could explain. */
-/* An example business as the Foundation writes it down, in the map's
-   reading order: Customer places Order, Order billed as Invoice, Payment
-   settles Invoice. */
 const concepts = [
   { icon: User, name: "Customer", rule: "A customer on hold places no order" },
   { icon: ShoppingCart, name: "Order", rule: "An order ships only once its invoice is paid" },
@@ -77,7 +45,6 @@ const rules = [
   { rule: "Late fees stop after 90 days", by: "Nobody knew why, kept by the owner" },
 ];
 
-/* One part moving, as its log reads: an example. */
 const log = [
   ["Mon 09:10", "Reading finished", "all of it recorded"],
   ["Tue 11:00", "New invoicing running", "on this week's orders"],
@@ -85,9 +52,6 @@ const log = [
   ["Thu 07:00", "Switched over", "the old invoicing retired"],
 ];
 
-/* The engagement's four steps: a fact and its payoff, its line, and what
-   you keep. Foundation is done once, Reading and Moving for each part in
-   turn, the costliest first, and Care has no end. Nothing of price. */
 const steps: { title: string; claim: [string, string]; body: string; keep: string[] }[] = [
   {
     title: "Foundation",
@@ -104,19 +68,17 @@ const steps: { title: string; claim: [string, string]; body: string; keep: strin
   {
     title: "Moving",
     claim: ["Built alongside.", "Switched once it does what was agreed."],
-    body: "Both run the same real work side by side while everyone works as usual. Every difference left at the switch is one you chose.",
+    body: "Both run the same real work side by side while everyone works as usual. Every difference left at the switch is one of your choosing.",
     keep: ["The new part, running", "The old system retired"],
   },
   {
     title: "Care",
     claim: ["Kept current.", "Changed as the business asks."],
-    body: "Support, maintenance and security updates from Hypha for as long as you need, and whatever your business needs next.",
+    body: "Support, maintenance and security updates from Hypha for as long as you need, and whatever the business asks for next.",
     keep: ["No one new to hire", "A response time agreed"],
   },
 ];
 
-/* What is modernised: what a business has, in its owner's words, and
-   what it becomes. No phones yet. */
 const scope = [
   { icon: Globe, title: "Web apps", body: "A website or portal your staff and customers rely on becomes a fast, secure web app, durable as the business grows." },
   { icon: Monitor, title: "Desktop apps", body: "A program the office depends on, in Access, Delphi or Visual Basic, becomes a modern app for Windows, macOS and Linux." },
@@ -124,8 +86,6 @@ const scope = [
   { icon: Sheet, title: "Automations", body: "Repetitive office work, from filling in documents to collecting data and writing reports, is automated end to end." },
 ];
 
-
-/* What the business keeps: each a promise, never the doubt behind it. */
 const yours: Card[] = [
   { icon: KeyRound, title: "Owned outright", body: "The software, its documents and the record of how your business works, in your own accounts." },
   { icon: Cloud, title: "Runs where you choose", body: "On your own servers or the cloud you already use, and your data stays with you." },
@@ -133,21 +93,22 @@ const yours: Card[] = [
   { icon: BookOpenCheck, title: "Ready for anyone", body: "Tested and documented throughout, ready for any engineer to take further." },
 ];
 
-/* How it starts, in the order it happens: a call, then a clear plan
-   to start, agreed before any work, then one step at a time.
-   Each a promise, never the doubt behind it. */
 const first: Card[] = [
   { icon: MessagesSquare, title: "One call about your business", body: "What it runs on, what holds it back, and where it should start." },
   { icon: Signature, title: "A clear plan to start", body: "What is done first and what it gives you, agreed up front." },
   { icon: Layers, title: "One step at a time", body: "The next parts come as your business needs them." },
 ];
+
+const hero: [string, string] = ["Modernise the system", "your business runs on."];
 ---
 
 <Base
   title="Modernise · Hypha"
   description="Modernise the system your business runs on. Whether it's old code nobody dares touch or a fragile prototype, Hypha rebuilds it at the speed of agents, while your business keeps running."
+  card={hero}
+  service="Modernise"
 >
-  <Hero slot="band" rail="Modernise the system" title={["Modernise the system", "your business runs on."]}>
+  <Hero slot="band" rail="Modernise the system" arrive title={hero}>
     Whether it's old code nobody dares touch or a fragile prototype, Hypha rebuilds it at the speed of agents, while your business keeps running.
     <Fragment slot="actions">
       <a href={subject("Our system")} class="btn-primary"><Icon icon={Mail} />Talk to us</a>
@@ -155,14 +116,12 @@ const first: Card[] = [
     </Fragment>
   </Hero>
 
-  {/* Where a company starts, first: the owner finds their situation
-      before anything about Hypha. */}
-  <Section id="start" rail="It starts where it costs you most" class="theme-light">
+  <Section arrive id="start" rail="It starts where it costs you most" class="theme-light">
     <Opener title="It starts where it costs you most.">
       You might recognise one of these. Each is solved as a project with a
       clear end.
     </Opener>
-    <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-arrive-item data-arrive-set>
       {
         starts.map((c) => (
           <li class="row-span-2 grid grid-rows-subgrid gap-0 overflow-hidden rounded-panel border border-rule">
@@ -171,7 +130,7 @@ const first: Card[] = [
               <h3 class="t-h3 text-ink">{c.title}</h3>
             </div>
             <div class="relative border-t border-rule px-6 pt-8 pb-6">
-              <span class="k-badge k-badge-round absolute -top-[1.125rem] left-6" aria-hidden="true"><Icon icon={ArrowDown} /></span>
+              <span class="k-badge k-badge-round absolute -top-4.5 left-6" aria-hidden="true"><Icon icon={ArrowDown} /></span>
               <p class="text-ink">{c.body}</p>
             </div>
           </li>
@@ -180,18 +139,14 @@ const first: Card[] = [
     </ul>
   </Section>
 
-  {/* What is modernised, as the kit's points: a bare icon on the
-      title's line, the title, and what a business has becoming what it
-      gets, two by two on open ground. On Ember mirrored, so it never
-      repeats the hero's light. */}
   <section id="scope" data-rail-name="Whatever your business runs on" class="theme-ember k-mirrored relative scroll-mt-8 overflow-hidden border-t border-rule">
     <div class="k-grain" aria-hidden="true"></div>
-    <div class="relative mx-auto max-w-page px-4 py-12 sm:px-6 md:py-16">
+    <div class="relative mx-auto max-w-page px-4 py-12 sm:px-6 md:py-16" data-arrive>
       <Opener title="Whatever your business runs on.">
         From the program on the office desk to the server in the back room,
         everything moves onto one modern foundation.
       </Opener>
-      <ul class="mt-12 grid gap-x-16 gap-y-12 md:grid-cols-2">
+      <ul class="mt-12 grid gap-x-16 gap-y-12 md:grid-cols-2" data-arrive-item data-arrive-set>
         {
           scope.map((c) => (
             <li class="k-point border-t border-rule pt-6">
@@ -207,12 +162,7 @@ const first: Card[] = [
     </div>
   </section>
 
-  {/* The four steps, an index beside them marking
-      the one in view, on plain paper: the sheet is for drawings,
-      never under a narrative. Foundation carries the map of an example
-      business, Reading the rules of one of its parts, invoicing, and
-      Moving the log of that part switching over. */}
-  <Section id="steps" rail="One part at a time" class="theme-light">
+  <Section arrive id="steps" rail="One part at a time" class="theme-light">
     <Opener title="One part at a time.">
       Your business is learned once and moved a part at a time, while the
       old system keeps working until each new part takes over.
@@ -236,24 +186,26 @@ const first: Card[] = [
         {
           steps.map((st, i) => (
             <li id={`step-${i + 1}`} class="scroll-mt-8 border-rule py-12 first:pt-0 last:pb-0 not-first:border-t" data-step>
-              <p class="t-control flex items-baseline gap-2 text-graphite">
-                <span class="tabular-nums">{two(i + 1)}</span>
-                <span>{st.title}</span>
-              </p>
-              <h3 class="t-h2 mt-3">
-                {st.claim.map((l) => <span class="block">{l}</span>)}
-              </h3>
-              <p class="t-lede mt-4 max-w-2xl max-md:text-base/6">{st.body}</p>
-              <ul class="mt-7 flex flex-wrap gap-x-8 gap-y-2">
-                {
-                  st.keep.map((k) => (
-                    <li class="flex items-center gap-2">
-                      <span class="k-tick !size-4"><Check size={10} stroke-width={3.5} /></span>
-                      {k}
-                    </li>
-                  ))
-                }
-              </ul>
+              <div data-arrive-item>
+                <p class="t-control flex items-baseline gap-2 text-graphite">
+                  <span class="tabular-nums">{two(i + 1)}</span>
+                  <span>{st.title}</span>
+                </p>
+                <h3 class="t-h2 mt-3">
+                  {st.claim.map((l) => <span class="block">{l}</span>)}
+                </h3>
+                <p class="t-lede mt-4 max-w-2xl max-md:text-base/6">{st.body}</p>
+                <ul class="mt-7 flex flex-wrap gap-x-8 gap-y-2">
+                  {
+                    st.keep.map((k) => (
+                      <li class="flex items-center gap-2">
+                        <span class="k-tick !size-4"><Check size={10} stroke-width={3.5} /></span>
+                        <span>{k}</span>
+                      </li>
+                    ))
+                  }
+                </ul>
+              </div>
               {st.title === "Foundation" && (
                 <div class="mt-10 max-w-3xl">
                   <div class="k-map">
@@ -262,7 +214,7 @@ const first: Card[] = [
                         <Fragment>
                           <div class="k-panel k-panel-card k-panel-stone">
                             <p class="k-panel-head max-sm:flex-col max-sm:items-start max-sm:gap-1"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={c.icon} />{c.name}</span></p>
-                            <p class="k-panel-well k-panel-row flex-1">{c.rule}</p>
+                            <p class="k-panel-well k-panel-row flex-1"><span class="k-line"><span class="k-line-in">{c.rule}</span></span></p>
                           </div>
                           {i === 0 && <div class="k-relation k-relation-h"><span>places</span></div>}
                           {i === 1 && (
@@ -283,7 +235,7 @@ const first: Card[] = [
                 <div class="mt-10 max-w-3xl">
                   <div class="k-panel k-panel-stone">
                     <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={Receipt} />Invoicing</span></p>
-                    <ol class="k-panel-well">
+                    <ol class="k-panel-well" data-arrive-item data-arrive-set>
                       {
                         rules.map((r) => (
                           <li class="k-panel-row grid gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -300,7 +252,7 @@ const first: Card[] = [
                 <div class="mt-10 max-w-3xl">
                   <div class="k-panel k-panel-stone">
                     <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={Receipt} />Invoicing</span></p>
-                    <ol class="k-panel-well">
+                    <ol class="k-panel-well" data-arrive-item data-arrive-set>
                       {
                         log.map(([when, what, detail], i) => (
                           <li class="k-panel-row grid grid-cols-[5.5rem_1.25rem_1fr] items-start gap-x-3">
@@ -323,18 +275,16 @@ const first: Card[] = [
 
   <HyphaCard
     title={["The care of experts.", "The speed of agents."]}
-    lede="Senior engineers decide what is built and how it fits together, on the principles Hypha applies to every system. Agents build it, with every change checked against what was agreed."
+    lede="Experienced engineers give every system its shape, and agents build it in days where a team would take months. It arrives fast and is made to last."
     rail="The care of experts"
     contact={subject("A quote for our system")}
   />
 
-  {/* What the business keeps, as the kit's points, two by two on
-      paper, between Hypha's card and the conversation. */}
-  <Section id="yours" rail="Yours to keep" class="theme-light">
+  <Section arrive id="yours" rail="Yours to keep" class="theme-light">
     <Opener title="Yours to keep.">
       Everything built for your business belongs to you from the first day.
     </Opener>
-    <ul class="mt-12 grid gap-x-16 gap-y-12 md:grid-cols-2">
+    <ul class="mt-12 grid gap-x-16 gap-y-12 md:grid-cols-2" data-arrive-item data-arrive-set>
       {
         yours.map((c) => (
           <li class="k-point border-t border-rule pt-6">
@@ -349,12 +299,8 @@ const first: Card[] = [
     </ul>
   </Section>
 
-  {/* How it starts: the ask and its button beside the three things
-      that happen, in order, on lit night, its gold answering the
-      footer's; the first, the call, ringed
-      and named in gold, where to begin. */}
   <section id="first" data-rail-name="It starts with a conversation" class="k-lit relative scroll-mt-8 overflow-hidden border-t border-rule">
-    <div class="relative mx-auto grid max-w-page items-center gap-14 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="relative mx-auto grid max-w-page items-center gap-14 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-arrive>
       <div>
         <Opener title="It starts with a\u00a0conversation.">
           No commitment, and nothing technical to prepare.
@@ -363,7 +309,7 @@ const first: Card[] = [
           <a href={subject("Our system")} class="btn-primary"><Icon icon={Mail} />Talk to us</a>
         </div>
       </div>
-      <ol class="relative">
+      <ol class="relative" data-arrive-item data-arrive-steps>
         {
           first.map((f, i) => (
             <li class="relative grid grid-cols-[2.25rem_1fr] gap-x-4 pb-8 last:pb-0">
@@ -385,10 +331,11 @@ const first: Card[] = [
 
 <script>
   import { assembleMaps } from "../lib/map";
+  import { arriveOnView } from "../lib/reveal";
   assembleMaps();
+  arriveOnView();
 
-  /* The index marks the step crossing the middle of the screen. */
-  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-step-link]")];
+    const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-step-link]")];
   const watch = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {

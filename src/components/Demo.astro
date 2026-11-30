@@ -1,91 +1,28 @@
 ---
-/* The Factory's demo: HAF's own screens, as HAF draws them, through the
-   run hypha-haf keeps as examples/task-tracker/journal.jsonl, from its
-   projects to trying what it released in the Workbench. Each frame is a screen HAF wrote
-   cell by cell at 160 columns by 42 rows, a widescreen terminal
-   (src/content/haf-screens, and its
-   README for writing them again as HAF changes); nothing here draws HAF by
-   hand. The chapters are a line under it, each as long as its chapter: the
-   line fills in gold as the demo plays, the chapter playing named in
-   ink, and a chapter chosen plays on from there. It plays only
-   while it is in view, each frame drawn from its template as it shows;
-   with reduced motion each chapter shows its last frame.
+/* Every frame is a screen HAF wrote (src/content/haf-screens, and its
+   README); nothing here draws HAF by hand. */
 
-   The screen is drawn at one size and scaled to the page's width, as a
-   video is, so its rows never wrap differently on a phone. */
+import { frame, heroChapters } from "../content/screens";
+import { frameHtml, toned } from "../lib/screen";
 
 type Chapter = { title: string; frames: [string, number][] };
 interface Props {
   label: string;
-  /* Its own frames, for a part of the run shown alone, as a step is; the
-     whole run when left out. */
+  /* The whole run when left out. */
   chapters?: Chapter[];
-  /* The screen alone, with no chapters under it. */
+  /* No chapters under the screen. */
   bare?: boolean;
 }
 const { label, bare = false } = Astro.props;
 
-import { frame, runSteps, type Run } from "../content/screens";
-
-/* Each chapter: its name, and its frames with how long each shows. The
-   moments between screens are HAF's own frames too: the model's thinking
-   streaming in, an answer typed, the spend rising call by call. */
-const chapters: Chapter[] = Astro.props.chapters ?? [
-  { title: "Projects", frames: [["i-projects", 2], ["i-projects-1", 1.2], ["i-projects-2", 1.4], ["i-project", 3]] },
-  { title: "Decisions", frames: runSteps.intent },
-  { title: "PRD", frames: runSteps.prd },
-  {
-    title: "Build",
-    frames: [...runSteps.mapping, ...runSteps.scaffold, ...runSteps.composition, ...runSteps.validation],
-  },
-  { title: "Release", frames: [["released", 6]] },
-  { title: "Workbench", frames: runSteps.release.slice(1) },
-];
-/* The demo opens on the decisions, its busiest screens; the projects
-   come round again at its end. A part shown alone opens on its own. */
+const chapters: Chapter[] = Astro.props.chapters ?? heroChapters;
+/* The whole run opens on the decisions; the projects come round again at its end. */
 const first = Astro.props.chapters ? 0 : 1;
 const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
-
-/* A run's text with its spaces kept as the terminal's cells, split where
-   a glyph must reach the row's full height to join the next: a frame's
-   sides and corners, and the scroll bar's blocks. */
-const tall = /^[┃█▀▄▌▐]$/;
-const blocks = "█▀▄▌▐";
-/* The glyphs HAF Mono lacks (the pause, the pencil, the spinner), each
-   held to one cell so a fallback face never moves its row. A spinner's
-   turn and the status bar's working dots are marked, so they move as
-   HAF moves them in a terminal. */
-const lacking = /^[⏸⏵✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/u;
-const turn = /^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/u;
-/* HAF's frames drawn as strokes that meet cell to cell, where font glyphs
-   would overlap at their joins. */
-const strokes: Record<string, string> = { "│": "v", "╭": "tl", "╮": "tr", "╰": "bl", "╯": "br", "├": "l", "┤": "r", "┼": "x" };
-const box = (part: string) => (part[0] === "─" ? "h" : strokes[part]);
-const cells = (t: string) =>
-  t
-    .split(/(─+|[│┃╭╮╰╯├┤┼█▀▄▌▐⏸⏵✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏•])/u)
-    .filter((part) => part !== "")
-    .map((part) => ({ part, box: box(part), tall: tall.test(part), cell: lacking.test(part), spin: turn.test(part), dot: part === "•", block: part.length === 1 && blocks.includes(part) }));
-/* Garoa's greys as Hypha's warm night, each at its own step, so the
-   screen sits on the page's ground; its role colours stay as HAF draws
-   them. */
-const warm: Record<string, string> = {
-  "#151719": "#15120e",
-  "#1c1e20": "#1a150f",
-  "#26282a": "#262019",
-  "#313436": "#322b22",
-  "#414346": "#3d362c",
-  "#c7cdd6": "#d9d3c9",
-  "#dae1ea": "#f2f0ec",
-  "#8d949f": "#948c83",
-  "#767d88": "#7b7369",
-};
-const tone = (c: string) => warm[c] ?? c;
-const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg !== "#1c1e20" ? `background:${tone(bg)};` : ""}`;
 ---
 
 <figure class="demo" aria-label={label} data-first={first} style={`--cols:${frame("i-projects").cols};--rows:${frame("i-projects").rows}`}>
-  <noscript><style>.demo .term { opacity: 1; }</style></noscript>
+  <noscript><style is:inline>.demo .term { opacity: 1; }</style></noscript>
   <div class="window overflow-hidden">
     <div class="stage relative overflow-hidden bg-[#1a150f]">
       <div class="term absolute top-0 left-0 origin-top-left" aria-hidden="true">
@@ -94,24 +31,9 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
             <section class="scene" data-len={lens[i]} data-title={c.title} hidden={i !== first}>
               {c.frames.map(([name, d], k) => {
                 const from = c.frames.slice(0, k).reduce((s, [, x]) => s + x, 0);
-                const lines = frame(name).lines.map((line) => (
-                  <p>
-                    {line.map((run) => (
-                      <span style={style(run)} class:list={[run[3] && "b"]}>
-                        {cells(run[0]).map(({ part, box, tall, cell, spin, dot, block }) => (box ? <span class={`bx bx-${box}`} style={box === "h" ? `width:${part.length}ch` : undefined} /> : block ? <span class:list={["glyph-block", `glyph-block-${blocks.indexOf(part)}`]} /> : dot ? <span class="dot">{part}</span> : tall || cell ? <span class:list={[tall && "tall", cell && "cell", spin && "spin"]}>{part}</span> : part))}
-                      </span>
-                    ))}
-                  </p>
-                ));
-                /* The first frame drawn, so the demo stands before any
-                   script runs; every other kept in a template, inert
-                   until it plays, so the page holds one frame at a time
-                   and not seventy. */
-                return (
-                  <div class="frame" data-name={name} data-t={from} data-until={from + d} data-last={k === c.frames.length - 1 ? "" : undefined}>
-                    {i === first && k === 0 ? lines : <template>{lines}</template>}
-                  </div>
-                );
+                /* The first frame stands before any script runs; the rest are drawn as they show. */
+                const html = i === first && k === 0 ? frameHtml(toned(frame(name).lines)) : undefined;
+                return <div class="frame" data-name={name} data-t={from} data-until={from + d} data-last={k === c.frames.length - 1 ? "" : undefined} set:html={html} />;
               })}
             </section>
           ))
@@ -119,14 +41,10 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
       </div>
     </div>
   </div>
-  {/* Each chapter a bar as long as it plays, its name under it. On a
-      phone the six names cannot stand side by side, so the bars stand
-      alone, tall enough to tap, and the one playing is named once under
-      them. */}
-  {!bare && (<div class="mt-5 flex min-w-0 gap-2" role="group" aria-label="Chapters">
+  {!bare && (<div class="mt-5 flex min-w-0 gap-2 max-sm:pointer-coarse:gap-1" role="group" aria-label="Chapters">
     {
       chapters.map((c, i) => (
-        <button type="button" aria-current={i === first ? "true" : undefined} aria-label={c.title} class="tab group min-w-6 py-3 text-left sm:min-w-20 sm:pt-1 sm:pb-2" style={`flex:${lens[i]} 1 0`}>
+        <button type="button" aria-current={i === first ? "true" : undefined} aria-label={c.title} class="tab group hit min-w-6 py-3 text-left max-sm:pointer-coarse:min-w-11 sm:min-w-20 sm:pt-1 sm:pb-2" style={`flex:${lens[i]} 1 0`}>
           <span class="relative block h-0.5 overflow-hidden rounded-full bg-rule"><span class="fill absolute inset-y-0 left-0 w-0 bg-accent" /></span>
           <span class="t-control mt-3 hidden text-graphite transition-colors group-hover:text-ink group-aria-[current]:text-ink sm:block" aria-hidden="true">{c.title}</span>
         </button>
@@ -137,15 +55,8 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
 </figure>
 
 <style>
-  /* HAF's terminal: one cell a character, one row a line, its colours
-     those HAF wrote; the ground and ink its own. The app stands on the
-     page as itself, square, with no window chrome, framed by a hairline
-     in HAF's own rule as a terminal pane is, and lifted by a shadow. */
-  /* The window's size is known before a line is drawn: a cell of HAF
-     Mono at 13px is 7.8px by 16.9px, edge to edge as a terminal draws. So
-     the page keeps its room from the first paint, as an image with its
-     size does, and the screen appears in it once the script has scaled
-     it to the room, rather than the page opening round it. */
+  /* A cell of HAF Mono at 13px is 7.8px by 16.9px, so the page keeps the
+     screen's room from the first paint. */
   .demo {
     --w: calc(var(--cols) * 7.8px);
     width: min(100%, var(--w));
@@ -178,8 +89,6 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
     transform: scale(var(--s, 1));
     font-variant-ligatures: none;
   }
-  /* A scene sits inside the terminal's padding, as a terminal's text
-     sits inside its window; its frames fill it. */
   .scene {
     position: absolute;
     inset: 0;
@@ -188,13 +97,12 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
     position: absolute;
     inset: 0;
   }
-  .term p {
+  .term :global(p) {
     height: 1.3em;
     white-space: pre;
   }
-  /* A run's fill covers its whole row, as a terminal fills a cell, so
-     HAF's zones meet with no seam between rows. */
-  .term p > span {
+  /* A run's fill covers its whole row, so zones meet with no seam. */
+  .term :global(p > span) {
     display: inline-block;
     height: 1.3em;
     vertical-align: top;
@@ -258,7 +166,6 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
   .term :global(.b) {
     font-weight: 600;
   }
-  /* Stretched to the row, as a terminal draws box glyphs edge to edge. */
   .term :global(.glyph-block) {
     display: inline-block;
     width: 1ch;
@@ -266,14 +173,12 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
     vertical-align: top;
     background: currentColor;
   }
-  /* ▀ and ▄ fill the top and the bottom half of their cell, ▌ and ▐ the
-     left and the right. */
+  /* ▀ ▄ ▌ ▐ */
   .term :global(.glyph-block-1) { background: linear-gradient(currentColor 50%, transparent 50%); }
   .term :global(.glyph-block-2) { background: linear-gradient(transparent 50%, currentColor 50%); }
   .term :global(.glyph-block-3) { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
   .term :global(.glyph-block-4) { background: linear-gradient(90deg, transparent 50%, currentColor 50%); }
-  /* Centred by flex, which centres a glyph wider than its cell too,
-     where text-align would let it hang off the right. */
+  /* Flex centres a glyph wider than its cell too; text-align would let it hang off the right. */
   .term :global(.cell) {
     display: inline-flex;
     justify-content: center;
@@ -291,13 +196,21 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
 
 <script>
   import { reducedMotion, whileVisible } from "../lib/motion";
+  import { frameHtml, loadScreens, type Lines } from "../lib/screen";
 
-  /* One clock for the whole demo: the chapter playing and how far into
-     it. A frame shows from its `data-t` until its `data-until`; with
-     reduced motion a chapter shows its last frame. */
-  for (const demo of document.querySelectorAll<HTMLElement>(".demo")) {
+  const fit = (demo: HTMLElement) => {
     const stage = demo.querySelector<HTMLElement>(".stage")!;
     const term = demo.querySelector<HTMLElement>(".term")!;
+    const scale = () => {
+      term.style.setProperty("--s", String(Math.min(1, stage.clientWidth / term.offsetWidth)));
+      demo.setAttribute("data-fit", "");
+    };
+    new ResizeObserver(scale).observe(stage);
+    void document.fonts.ready.then(scale);
+  };
+
+  const play = (demo: HTMLElement, screens: Record<string, Lines>) => {
+    const stage = demo.querySelector<HTMLElement>(".stage")!;
     const scenes = [...demo.querySelectorAll<HTMLElement>(".scene")];
     const frames = scenes.map((s) => [...s.querySelectorAll<HTMLElement>(".frame")]);
     const tabs = [...demo.querySelectorAll<HTMLButtonElement>(".tab")];
@@ -307,35 +220,19 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
     let t = 0;
     let shown = "";
 
-    /* A real terminal: its type at its own size and its window as wide as
-       its cells. Only where the page is narrower than the window is it
-       scaled, down, as a screenshot is. */
-    const fit = () => {
-      const w = term.offsetWidth;
-      const s = Math.min(1, stage.clientWidth / w);
-      term.style.setProperty("--s", String(s));
-      demo.setAttribute("data-fit", "");
-    };
-    new ResizeObserver(fit).observe(stage);
-    void document.fonts.ready.then(fit);
-
     const draw = () => {
       scenes.forEach((s, i) => (s.hidden = i !== at));
       const scene = scenes[at]!;
       const len = Number(scene.dataset.len);
-      /* A frame is drawn from its template as it shows, and cleared as
-         it goes. */
       frames.forEach((fs, i) => {
         for (const f of fs) {
           const on = i === at && (still ? f.dataset.last !== undefined : t >= Number(f.dataset.t) && t < Number(f.dataset.until));
           f.hidden = !on;
-          const kept = f.firstElementChild instanceof HTMLTemplateElement ? f.firstElementChild : null;
-          if (!kept) continue;
-          if (on && f.childElementCount === 1) f.append(kept.content.cloneNode(true));
-          else if (!on && f.childElementCount > 1) while (f.lastElementChild !== kept) f.lastElementChild!.remove();
+          if (on && !f.firstChild) f.innerHTML = frameHtml(screens[f.dataset.name!] ?? []);
+          else if (!on && f.firstChild) f.replaceChildren();
         }
       });
-      /* The frame showing, told to the page, whose ground follows it. */
+      /* haf.astro's ground follows it. */
       const name = frames[at]!.find((f) => !f.hidden)?.dataset.name ?? "";
       if (name !== shown) {
         shown = name;
@@ -354,10 +251,7 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
       t = 0;
       draw();
     };
-    /* HAF's spinner turns through its ten frames, one each 80ms, and the
-       status bar's three working dots light one at a time, as HAF draws
-       them in a terminal: the lit one in HAF's working blue, the rest in
-       the grey of their own line. */
+    /* HAF's spinner and working dots, at HAF's own beat. */
     const turns = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
     const live = (ms: number) => {
       const frame = scenes[at]!.querySelector<HTMLElement>(".frame:not([hidden])");
@@ -371,7 +265,6 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
       }
     };
 
-    /* The clock runs only while the demo is on screen and its tab open. */
     let elapsed = 0;
     const clock = still
       ? null
@@ -394,5 +287,10 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${tone(fg)};` : ""}${bg && bg 
     );
 
     draw();
-  }
+  };
+
+  /* Should the frames never arrive, each screen stays on its first. */
+  const demos = [...document.querySelectorAll<HTMLElement>(".demo")];
+  demos.forEach(fit);
+  if (demos.length) loadScreens().then((screens) => demos.forEach((demo) => play(demo, screens)), () => {});
 </script>

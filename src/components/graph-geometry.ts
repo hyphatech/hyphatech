@@ -1,7 +1,4 @@
-/* Geometry for the ontology map, shared by the server render (no
-   JavaScript) and the page at any width: relation curves, name
-   placement and capability grounds. */
-
+/* Shared by the server render and Graph.astro's script at any width. */
 type Pt = { x: number; y: number };
 export type Side = "right" | "left" | "below" | "above";
 type Box = { x0: number; y0: number; x1: number; y1: number };

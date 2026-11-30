@@ -1,18 +1,11 @@
 ---
-/* One thing two ways: the way it is and the way it is with Hypha as two
-   panels of the same rows, each with its name and note on its head and
-   its story in its footer, then, unless the heading above already says
-   it, one outcome under both after the gold tick. Only the Hypha
-   panel's edge and name, and the tick, are gold, and the Hypha panel is
-   night on any ground, so on paper it keeps its gold. */
-
+import type { AstroComponent } from "@lucide/astro";
 import Icon from "./Icon.astro";
 import Check from "@lucide/astro/icons/check";
 
 interface Side {
   name: string;
-  /* A Lucide icon, before the name. */
-  icon?: any;
+  icon?: AstroComponent;
   note?: string;
   values: string[];
   story?: string;
@@ -28,7 +21,7 @@ const { rows, before, after, outcome, class: className } = Astro.props;
 ---
 
 <div class={className}>
-  <ul class="k-compare grid gap-5 md:grid-cols-2">
+  <ul class="k-compare grid gap-5 md:grid-cols-2" data-arrive-item data-arrive-win>
     {
       [before, after].map((side, i) => (
         <li class:list={["k-panel", i === 1 && "k-panel-hypha theme-dark"]}>

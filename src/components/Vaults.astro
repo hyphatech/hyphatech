@@ -1,14 +1,4 @@
 ---
-/* The two vaults as two lanes, the Factory's six steps between them:
-   the Vault above, what Hypha knows of how software is built, read only;
-   the Project Vault below, what the company knows, read and written. A
-   straight line joins a step to a lane only where hypha-haf's code reads
-   or writes it (flow/intent.ml, flow/build.ml, bin/main.ml), with what
-   it takes written on the line; a write is gold. Neither vault is gold,
-   since they are given together, never compared; gold is the Factory
-   between them, and what it writes back. On a phone the lanes stack
-   around the steps, each step with what it takes beside it. */
-
 import Icon from "./Icon.astro";
 import LibraryBig from "@lucide/astro/icons/library-big";
 import Building from "@lucide/astro/icons/building";
@@ -20,17 +10,13 @@ import ListChecks from "@lucide/astro/icons/list-checks";
 import Tag from "@lucide/astro/icons/tag";
 import { steps } from "../content/factory";
 
-/* Hypha's vault laid on the steps' six columns, each part over the
-   steps that read it, so every line rises into the part it names:
-   Intent the principles, Mapping and Scaffold the Ontology,
-   Composition the skills, Validation and Release the rules. */
+/* Each part spans the steps that read it, so every line rises into the part it names. */
 const hypha: [string, string, number][] = [
   ["Principles", "what holds true", 1],
   ["Ontology", "what parts mean", 2],
   ["Skills", "a model's brief", 1],
   ["Rules", "how code is written", 2],
 ];
-/* Each step's icon, the ones the lanes over time draw it with. */
 const icons = [MessageSquareText, MapIcon, Blocks, Hammer, ListChecks, Tag];
 const project: [string, string, number?][] = [
   ["What it is", "for whom and why"],
@@ -42,9 +28,7 @@ const project: [string, string, number?][] = [
 ];
 
 type Take = { word: string; write?: boolean };
-/* Each relation between a step and a vault, one to a connector, named
-   as the landing's map names one (hypha-haf's flow/intent.ml,
-   flow/build.ml, bin/main.ml). */
+/* As hypha-haf's flow/intent.ml, flow/build.ml and bin/main.ml read and write. */
 const takes: Record<string, { vault: Take[]; project: Take[] }> = {
   Intent: { vault: [{ word: "told by" }], project: [{ word: "reads" }, { word: "writes", write: true }] },
   Mapping: { vault: [{ word: "looks up" }], project: [{ word: "held to" }] },
@@ -60,11 +44,6 @@ const lanes = [
 ---
 
 <figure class="vaults" aria-label="Hypha Vault, read only, holds the principles, the rules, the skills and the Ontology. The Project Vault, one for each project, read and written, holds what the project is, its domains, words and decisions, the registry of its repositories, and its PRDs. Intent reads its skill and the principles, and all the project knows, and writes the PRD. Mapping reads the Ontology and the PRD. Scaffold reads the Ontology. Composition reads the skills and the rules. Validation reads the gates and the PRD. Release writes the release into the Project Vault.">
-  {/* The Vault; what each step takes from it; the Factory's six steps,
-      a sequence and not a store, so a stepper and not a panel: numbered
-      rings on one gold line, as /modernise's stepper joins its steps;
-      what each step reads from or writes to the Project Vault; the
-      Project Vault. On one six-column line. */}
   <div class="k-panel lane">
     <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={lanes[0]!.icon} />{lanes[0]!.name}</span></p>
     <dl class:list={["k-panel-well items", "items-6"]}>
@@ -93,19 +72,12 @@ const lanes = [
 <style>
   .vaults { display: grid; }
   .lane, .factory { align-self: stretch; }
-  /* Type: one weight throughout, as the site's panels set it; each part
-     and each step a name in ink, what it is in graphite under it; a
-     step's number a small index over its name. */
   .vaults .lane :global(.k-panel-name) { white-space: nowrap; color: var(--accent-on-night); }
   .items { display: grid; }
   .item { display: grid; align-content: start; }
   .item dt { color: var(--color-ink); }
   .item dd { font-size: 0.875rem; line-height: 1.25rem; text-wrap: balance; }
 
-  /* Below the desktop the vaults stack around the steps, joined by a
-     short line at the middle; each vault's cells two to a row; the
-     steps three to a row, a ring over each name, a gold line through
-     each row's rings; the relations rest. */
   .feeds { display: none; }
   .factory { position: relative; margin-block: 1.75rem; }
   .factory::before, .factory::after {
@@ -128,35 +100,23 @@ const lanes = [
   .items > :nth-child(even) { border-left: 1px solid var(--color-rule); }
   .item { padding-inline: 0.75rem; }
   .item dd { white-space: nowrap; }
-  /* The Factory is the gold between the vaults: each step a badge
-     edged in gold, on the gold line. */
   .step-words { display: flex; flex-direction: column; align-items: center; }
   .step-words > :first-child { font-size: 0.875rem; line-height: 1.25rem; }
   .step-name { color: var(--color-ink); font-size: 1rem; line-height: 1.5rem; }
 
   @media (width >= 64rem) {
     .items-6 { grid-template-columns: repeat(6, 1fr); }
-    .items > :nth-child(2) { border-top: 0; }
     .items-6 > * { grid-column: span var(--span, 1); }
     .items > * + * { border-top: 0; border-left: 1px solid var(--color-rule); }
-    /* A cell's line never breaks: each fits its column at the narrowest. */
-    .item dd { white-space: nowrap; }
 
-    /* The steps one line across, a ring over each name, the gold line
-       through the rings from the first to the last; over and under them
-       a hairline wherever a step takes from a vault, what it takes in
-       the map's pill; a write is gold. */
     .factory { margin-block: 0; }
     .factory::before, .factory::after { display: none; }
-    /* The panels' wells sit 0.25rem inside their frames; the steps and
-       the lines keep to the wells' columns. */
+    /* The wells sit 0.25rem inside their frames. */
     .steps { grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0 0.25rem; }
     .steps::before { content: ""; position: absolute; background: var(--accent-on-night); left: calc(0.25rem + (100% - 0.5rem) / 12); right: calc(0.25rem + (100% - 0.5rem) / 12); top: calc(2.75rem / 2); bottom: auto; width: auto; height: 1px; }
     .step { row-gap: 0.75rem; }
     .step::after { display: none; }
     .feeds { display: grid; grid-template-columns: repeat(6, 1fr); height: 4.5rem; padding-inline: 0.25rem; }
-    /* A step that both reads and writes keeps one line on its axis and
-       one pill, the write in gold. */
     .feed { display: flex; justify-content: center; }
     .feed :global(.k-relation::before) { display: block; background: var(--color-ink); opacity: 0.35; }
     .feed :global(.k-relation span) { color: var(--color-ink); font-size: 0.75rem; }
@@ -167,18 +127,12 @@ const lanes = [
 </style>
 
 <script>
-  /* The Factory runs once, the first time the figure comes into view:
-     the gold line draws from the first step to the last, each badge lit
-     gold as the line reaches it, and what the step takes from each vault
-     drawn into it as it lights. Without scripts, with reduced motion, on
-     a phone, or already in view on arrival, it simply stands whole. */
-  import { onceVisible, reducedMotion } from "../lib/motion";
+  import { EASE, onceVisible, onScreen, reducedMotion } from "../lib/motion";
 
-  const STEP = 360;
-  const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+  const STEP = 200;
   for (const fig of document.querySelectorAll<HTMLElement>(".vaults")) {
     if (reducedMotion.matches || !matchMedia("(width >= 64rem)").matches) continue;
-    if (fig.getBoundingClientRect().top < innerHeight * 0.6) continue;
+    if (onScreen(fig)) continue;
     const steps = fig.querySelector<HTMLElement>(".steps")!;
     const rings = [...fig.querySelectorAll<HTMLElement>(".mark")];
     const [above, below] = [...fig.querySelectorAll<HTMLElement>(".feeds")].map((f) => [...f.children] as HTMLElement[]);
@@ -188,11 +142,11 @@ const lanes = [
         steps.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: STEP * 5, easing: "linear", fill: "backwards", pseudoElement: "::before" });
         rings.forEach((ring, i) => {
           const at = i * STEP;
-          ring.animate([{ color: "var(--color-graphite)", borderColor: "var(--color-rule)" }, { color: "var(--accent-on-night)", borderColor: "var(--accent-on-night)" }], { duration: 600, delay: at, easing: EASE, fill: "backwards" });
-          for (const [feed, origin] of [[above![i], "center top"], [below![i], "center top"]] as const) {
+          ring.animate([{ color: "var(--color-graphite)", borderColor: "var(--color-rule)" }, { color: "var(--accent-on-night)", borderColor: "var(--accent-on-night)" }], { duration: 400, delay: at, easing: EASE.glide, fill: "backwards" });
+          for (const feed of [above?.[i], below?.[i]]) {
             for (const rel of feed?.querySelectorAll<HTMLElement>(".k-relation") ?? []) {
-              rel.animate([{ transform: "scaleY(0)", transformOrigin: origin }, { transform: "none", transformOrigin: origin }], { duration: 420, delay: at, easing: EASE, fill: "backwards", pseudoElement: "::before" });
-              for (const pill of rel.querySelectorAll("span")) pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: at + 180, easing: "ease-out", fill: "backwards" });
+              rel.animate([{ transform: "scaleY(0)", transformOrigin: "center top" }, { transform: "none", transformOrigin: "center top" }], { duration: 300, delay: at, easing: EASE.glide, fill: "backwards", pseudoElement: "::before" });
+              for (const pill of rel.querySelectorAll("span")) pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: at + 100, easing: "ease-out", fill: "backwards" });
             }
           }
         });

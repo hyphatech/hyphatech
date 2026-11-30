@@ -4,7 +4,6 @@ import Base from "../layouts/Base.astro";
 import Section from "../components/Section.astro";
 import Opener from "../components/Opener.astro";
 import Chladni from "../components/Chladni.astro";
-import BoardField from "../components/BoardField.astro";
 import JigBoard from "../components/JigBoard.astro";
 import Icon from "../components/Icon.astro";
 import Arrow from "../components/Arrow.astro";
@@ -14,31 +13,6 @@ import Blocks from "@lucide/astro/icons/blocks";
 import Network from "@lucide/astro/icons/network";
 import Closing from "../components/Closing.astro";
 
-/* The landing sells Hypha whole, in the order a visitor asks:
-
-   top         what Hypha is, its title alone over the sand: no lede, as
-               a line under the title that restates it explains a
-               picture of two cats, and no buttons, as the rail and the
-               close send each reader on
-   shift       the positioning: coding is solved, engineering is not,
-               beside two sourced figures
-   boundaries  the principle: strong boundaries make systems sound,
-               drawn as a template router; held still, the heading turns
-               to make systems sound by design, the word the principle ends on,
-               and Hypha's four levels arrive on the drawing, none above
-               the others, the Components and the Factory linking on
-   build       build with Hypha: talk to us, modernise the system a
-               business runs on, or build a new product
-
-   One story, not two: Hypha works only whole, and no level of it is
-   sold above the others. The Factory is spelt out on the landing, never
-   HAF. No promises, dates, prices or roadmap; nothing of how. Agents are
-   never the culprit and no language is attacked. Nothing addressed to
-   the reader in the sections: the copy says the thing, it does not point
-   at it. */
-
-/* The figures beside the shift: each says what it measured, so its
-   number is not read for more. Evidence, never the argument. */
 const reading = [
   {
     number: "75%",
@@ -60,28 +34,19 @@ const reading = [
   },
 ];
 
-/* Hypha's four levels as a map, each relation named: the Components
-   are written in the Language, described by the Ontology, and the
-   Factory builds from the Ontology. What each is, never how. Read in the map's order:
-   top left, top right, bottom left, bottom right. */
-const levels = [
-  { title: "Language", icon: Braces, body: "What it cannot say, the system cannot get wrong.", hypha: false },
-  { title: "Components", icon: Blocks, body: "Made to fit together, built and proven once.", hypha: false },
-  { title: "Factory", icon: Factory, body: "The autonomous line from your decisions to a tested release.", hypha: false },
-  { title: "Ontology", icon: Network, body: "The shared meaning of every part, and of how the parts relate.", hypha: false },
-];
-
-const byTitle = Object.fromEntries(levels.map((l) => [l.title, l])) as Record<"Language" | "Components" | "Factory" | "Ontology", (typeof levels)[number]>;
+const levels = {
+  Language: { icon: Braces, body: "What it cannot say, the system cannot get wrong." },
+  Components: { icon: Blocks, body: "Made to fit together, built and proven once." },
+  Factory: { icon: Factory, body: "The autonomous line from your decisions to a tested release." },
+  Ontology: { icon: Network, body: "The shared meaning of every part, and of how the parts relate." },
+};
 ---
 
 <Base
   title="Hypha · The missing foundation for agentic engineering"
-  description="The missing foundation for agentic engineering: a language, components, an ontology and a factory, designed together, so software built at the speed of agents lasts."
+  description="The missing foundation for agentic engineering: a language, components, an ontology and a factory, designed together to make software built at the speed of agents last."
   schema={{ "@graph": [website, organization] }}
 >
-  {/* The hero: words at the band's foot, the figure above them, the
-      sand moving over Ember. On a phone it stops short of the screen's
-      foot, so the paper after it shows the page goes on. */}
   <section slot="band" id="top" data-rail-name="The missing foundation" class="theme-ember relative overflow-hidden -mt-(--masthead) pt-(--masthead)">
     <div class="k-grain" aria-hidden="true"></div>
     <Chladni />
@@ -90,19 +55,14 @@ const byTitle = Object.fromEntries(levels.map((l) => [l.title, l])) as Record<"L
       data-content
     >
       <h1 class="t-hero max-w-5xl" data-clear>
-        The missing foundation
-        <br />
-        <span class="text-accent">for agentic engineering.</span>
+        <span class="k-line k-hero-line"><span class="k-line-in">The missing foundation</span></span>
+        <span class="k-line k-hero-line text-accent"><span class="k-line-in">for agentic engineering.</span></span>
       </h1>
     </div>
   </section>
 
-  {/* The shift and its cause, beside the two figures that bear it out,
-      each with what it measured and its source. Nothing is drawn as a
-      queue or a sieve; correctness is not throughput. On paper, as the
-      kit sets figures. */}
   <Section id="shift" rail="Coding is solved" class="theme-light">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-arrive>
       <div>
         <Opener title={["Coding is solved.", "Engineering is not."]}>
           <p>
@@ -136,35 +96,20 @@ const byTitle = Object.fromEntries(levels.map((l) => [l.title, l])) as Record<"L
     </div>
   </Section>
 
-  {/* The principle, then Hypha as its answer, on one drawing held still
-      while the page scrolls: "Strong boundaries" over the jig, the
-      agent's bushing held by the template's gold wall; then the heading
-      turns to "Make systems sound by design." and the four levels arrive on it:
-      each icon on its corner of the template, each called out from there
-      as a drawing is annotated, the Factory, the Language, the Components
-      and the Ontology, none above the others. On a phone the four levels
-      stand under the drawing from the start, and only the heading and the
-      icons on the drawing change. Its ground is Ember held with the screen, its gold
-      travelling up as the page scrolls. Where the screen is too low to
-      hold the drawing still, or with reduced motion, the two statements
-      stand one under the other and the drawing follows them whole. */}
   <Section id="boundaries" rail="Strong boundaries" class="theme-ember k-turn-section isolate overflow-clip" grain>
-    {/* It arrives on its first step; without scripts nothing turns, and
-        both statements and the whole drawing stand down the page. */}
     <noscript><style is:inline>.k-turn-stage { position: static !important; } .k-turn-words { display: block !important; } .k-turn-say, .k-callout, [data-level] { opacity: 1 !important; visibility: visible !important; } .k-turn-say + .k-turn-say { margin-top: 4rem !important; }</style></noscript>
     <div slot="ground" class="k-turn-ground" aria-hidden="true"></div>
     <div class="k-turn" data-turn>
       <div id="factory" data-rail-name="Sound by design" class="k-turn-mark" data-mark="hypha" aria-hidden="true"></div>
-      <div class="k-turn-stage" data-step="bound">
-        <BoardField />
+      <div class="k-turn-stage" data-step="bound" data-arrive>
         <div class="k-turn-words">
           <div class="k-turn-say" data-say="bound">
             <Opener title={["Strong boundaries", "make systems sound."]} mark>
-              A boundary tells an agent what each thing is, what it may touch and what it must return, so nothing is left to guess. Where an instruction can be ignored, a boundary holds.
+              A boundary tells an agent what each thing is, what it may touch and what it must return, and leaves nothing to guess. Where an instruction can be ignored, a boundary holds.
             </Opener>
           </div>
           <div class="k-turn-say" data-say="hypha">
-            <Opener title={["Make systems", "sound by design."]} mark>
+            <Opener title={["Hypha makes systems", "sound by design."]} mark>
               A coherent foundation, from the language up.
               <span class="block">Deterministic where possible, intelligent where necessary.</span>
             </Opener>
@@ -172,11 +117,14 @@ const byTitle = Object.fromEntries(levels.map((l) => [l.title, l])) as Record<"L
         </div>
         <div class="k-jig-levels">
           {(["Factory", "Ontology", "Language", "Components"] as const).map((t) => (
-            <div class="k-callout" data-level-for={t}>
-              <p class="k-callout-name"><Icon icon={byTitle[t].icon} />{t}</p>
-              <p class="k-callout-body">{byTitle[t].body}</p>
-              {t === "Components" && <a href="/stack/" class="k-callout-link link-inline">The Stack<Arrow way="on" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>}
-              {t === "Factory" && <a href="/haf/" class="k-callout-link link-inline">The Factory<Arrow way="on" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>}
+            <div class="k-callout k-point border-t border-rule pt-6" data-level-for={t} data-arrive-item data-arrive-together="levels">
+              <span class="k-point-icon" data-arrive-draw><Icon icon={levels[t].icon} /></span>
+              <div>
+                <h3 class="t-h3">{t}</h3>
+                <p class="mt-2 text-graphite">{levels[t].body}</p>
+                {t === "Components" && <a href="/stack/" class="link-inline hit mt-3 inline-block">The Stack<Arrow way="on" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>}
+                {t === "Factory" && <a href="/haf/" class="link-inline hit mt-3 inline-block">The Factory<Arrow way="on" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>}
+              </div>
             </div>
           ))}
           <div class="k-jig-levels-jig"><JigBoard /></div>
@@ -186,15 +134,16 @@ const byTitle = Object.fromEntries(levels.map((l) => [l.title, l])) as Record<"L
   </Section>
 
   <Closing />
-
 </Base>
 
 <script>
   import { turnAt } from "../lib/turn";
   import { riseNumbers } from "../lib/rise";
+  import { arriveOnView } from "../lib/reveal";
+
   riseNumbers();
+  arriveOnView();
   const turn = document.querySelector<HTMLElement>("[data-turn]");
   const ground = document.querySelector<HTMLElement>(".k-turn-ground");
   if (turn && ground) turnAt(turn, ground);
-
 </script>

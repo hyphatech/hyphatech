@@ -1,8 +1,3 @@
-/* What the moving bands share: a canvas the band's size, a mask that
-   fades the drawing under the words and at the band's head and foot, a
-   clock that runs only while the band is visible and its tab open, and
-   one settled frame with reduced motion. */
-
 import { reducedMotion, whileVisible } from "../lib/motion";
 
 export interface Scene {
@@ -13,7 +8,6 @@ export interface Scene {
   draw(context: CanvasRenderingContext2D): void;
   /* With reduced motion, seconds run to the held frame. */
   rest: number;
-  /* The grains it draws; the canvas is one pixel per CSS pixel. */
   sand: Sand;
 }
 
@@ -27,17 +21,14 @@ export interface Fade {
   foot: number;
 }
 
-/* Grains in one colour, a pixel each, more opaque per grain on it. The
-   canvas is one pixel per CSS pixel, so a grain keeps its size on dense
-   screens. `grain` is one grain's alpha; `curve` below 1 lifts a lone
-   grain. */
+/* One pixel per CSS pixel, so a grain keeps its size on dense screens.
+   `grain` is one grain's alpha; `curve` below 1 lifts a lone grain. */
 export class Sand {
   width = 0;
   height = 0;
   image: ImageData | undefined;
   private colour = new Uint32Array(0);
   private count = new Uint8Array(0);
-  /* Colour per grain count, tabled once. */
   private shade = new Uint32Array(256);
   constructor(tone: [number, number, number], grain: number, curve = 1) {
     const [r, g, b] = tone;
@@ -74,8 +65,7 @@ export class Sand {
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 
-/* A colour token as RGB, resolved through a canvas so any CSS colour
-   form works. */
+/* Resolved through a canvas so any CSS colour form works. */
 export function tone(name: string): [number, number, number] {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -93,14 +83,11 @@ export function stage(host: HTMLElement, scene: Scene, fade: Fade) {
   const context = canvas?.getContext("2d");
   if (!canvas || !content || !context) return;
   const reduce = reducedMotion.matches;
-  /* The fade, drawn once per size and cut out of each frame. */
   const mask = document.createElement("canvas");
 
   let width = 0;
   let height = 0;
 
-  /* What the sand keeps off: each character of the words, as the page
-     sets it, and each control's box. */
   type Glyph = { char: string; font: string; x: number; y: number };
   type Clear = { glyphs: Glyph[]; boxes: Rect[] };
   const measure = (): Clear => {
@@ -136,9 +123,7 @@ export function stage(host: HTMLElement, scene: Scene, fade: Fade) {
     return { glyphs, boxes };
   };
 
-  /* Mask alpha is what is removed: none in the open, most under the
-     words, all at the band's very edges. Built at quarter size and
-     scaled up smooth. */
+  /* Mask alpha is what is removed. Built at quarter size and scaled up. */
   const shade = (clear: Clear) => {
     const q = 4;
     const w = Math.ceil(width / q);
@@ -155,9 +140,6 @@ export function stage(host: HTMLElement, scene: Scene, fade: Fade) {
         image.data[(y * w + x) * 4 + 3] = Math.round(255 * (1 - shown));
       }
     m.putImageData(image, 0, 0);
-    /* Over the edges, the words' own shapes, thickened and blurred by
-       the feather, so the sand keeps off the letters and not a box
-       round them; each control keeps off its own shape. */
     m.save();
     m.scale(1 / q, 1 / q);
     m.filter = `blur(${fade.feather / q / 2}px)`;
@@ -191,9 +173,8 @@ export function stage(host: HTMLElement, scene: Scene, fade: Fade) {
     context.globalCompositeOperation = "source-over";
   };
 
-  /* With reduced motion, the run to the held frame goes in time slices,
-     yielding between them so the page never waits. The canvas keeps its
-     last frame meanwhile; a newer resize abandons the run. */
+  /* With reduced motion the run to the held frame yields every slice so
+     the page never waits; a newer resize abandons it. */
   const SLICE_MS = 8;
   let generation = 0;
   const pause = () => new Promise((resolve) => setTimeout(resolve, 0));

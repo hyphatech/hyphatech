@@ -9,25 +9,36 @@ import Factory from "@lucide/astro/icons/factory";
 import Newspaper from "@lucide/astro/icons/newspaper";
 import CodeXml from "@lucide/astro/icons/code-xml";
 import Handshake from "@lucide/astro/icons/handshake";
+import { page, service as offered } from "../lib/schema";
 import "../styles/site.css";
-/* Preloaded: every page opens in the slab, and the moving bands wait for
-   it before they measure. */
+/* Preloaded: the moving bands wait for it before they measure. */
 import slab from "@fontsource-variable/roboto-slab/files/roboto-slab-latin-wght-normal.woff2?url";
 
 interface Props {
   title: string;
   description: string;
-  /* The 404: noindex, no canonical. */
+  /* noindex, no canonical */
   lost?: boolean;
   schema?: Record<string, unknown>;
+  service?: string;
+  /* The hero's lines drawn on public/og/<page>.jpg. */
+  card?: [string, string];
 }
 
-const { title, description, lost = false, schema } = Astro.props;
-/* A page with an opening band draws the masthead inside it, unruled. */
+const { title, description, lost = false, schema, service, card } = Astro.props;
 const banded = Astro.slots.has("band");
 const path = Astro.url.pathname.replace(/\/?$/, "/");
 const within = (href: string) => path.startsWith(href);
 const canonical = new URL(path, Astro.site);
+const image = new URL(card ? `/og/${path.split("/")[1]}.jpg` : "/og.jpg", Astro.site);
+const imageAlt = (card ?? ["The missing foundation", "for agentic engineering."]).join(" ");
+const graph = lost
+  ? []
+  : [
+      page(canonical, title, description),
+      ...(schema ? ((schema["@graph"] as Record<string, unknown>[] | undefined) ?? [schema]) : []),
+      ...(service ? [offered(service, canonical.href, description)] : []),
+    ];
 
 const nav = [
   { label: "Services", href: "/services/", icon: Handshake },
@@ -62,30 +73,23 @@ const everything = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    {/* One share card for every page, rendered from the hero. */}
-    <meta property="og:image" content={new URL("/og.jpg", Astro.site)} />
+    <meta property="og:image" content={image} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The missing foundation for agentic engineering." />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    {schema && <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", ...schema })} />}
+    {graph.length > 0 && <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@graph": graph })} />}
     <script is:inline async src="https://cloud.umami.is/script.js" data-website-id="a3f870a5-b958-4bf7-afa4-8f26c1c7fff7" data-domains="hyphatech.io"></script>
   </head>
 
-  {/* A column at least the window's height, `main` taking what is
-      left, so a short page still ends at the bottom: the section before
-      its closing takes the room (site.css, "A short page"). */}
+  {/* site.css, "A short page", relies on this column. */}
   <body class="flex min-h-dvh flex-col bg-ivory text-ink">
-    {/* The first stop for the keyboard, past the masthead; unseen until
-        it has focus. */}
     <a href="#main" class="btn-primary absolute top-3 left-4 z-10 -translate-y-24 focus-visible:translate-y-0 sm:left-6">Skip to content</a>
     <div>
     <header class:list={["relative z-10", !banded && "md:border-b md:border-rule"]}>
       <div class="mx-auto flex h-16 max-w-page items-center gap-6 px-4 sm:px-6">
         <Wordmark />
-        {/* Over a band its links lie in Ember's gold corner, which takes
-            graphite under 4.5:1; there its graphite is lifted toward the
-            ink, still a step under the page you are on. */}
+        {/* Ember's gold corner takes graphite under 4.5:1: lift it. */}
         <nav
           class:list={[
             "ml-auto hidden items-center gap-6 md:flex",
@@ -110,9 +114,6 @@ const everything = [
           }
         </nav>
       </div>
-      {/* On a phone the same links stand in a row under the masthead;
-          the page you are on is on `raised`. Too wide for the screen, the
-          row scrolls under a finger, with no bar drawn under it. */}
       <nav class:list={["h-14 border-y border-rule md:hidden", banded && "[--color-graphite:color-mix(in_oklab,var(--graphite-on-night)_70%,var(--paper))]"]} aria-label="Site">
         <ul class="mx-auto flex h-full max-w-page items-center gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
           {
@@ -134,8 +135,6 @@ const everything = [
     </header>
     </div>
 
-    {/* The band is the page's opening, so it is in `main` with the rest:
-        skipping the masthead lands on it. */}
     <main id="main" tabindex="-1" class="flex grow flex-col outline-none">
       <slot name="band" />
       <slot />
@@ -143,10 +142,6 @@ const everything = [
     <Rail />
 
     <div>
-    {/* The page's foot on Horizon: a low warm band rising along its
-        bottom edge, drawn as for a section twice its height so the band
-        reads in its short space, and a page ends lit, never on bare
-        night. */}
     <footer class="k-horizon border-t border-rule bg-bottom bg-no-repeat [background-size:100%_260%]">
       <div class="k-grain" aria-hidden="true"></div>
       <div class="relative mx-auto grid max-w-page gap-6 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] md:gap-16 md:py-16">
@@ -155,8 +150,7 @@ const everything = [
             <Mark class="h-6" />
             <span class="text-base leading-none font-medium">hypha</span>
           </a>
-          {/* Required by the trading disclosure rules. The year is the
-              build's. */}
+          {/* Required by the trading disclosure rules. */}
           <p class="t-caption mt-4 text-graphite">
             <span class="block">
               <span class="inline-block">© {new Date().getFullYear()} Hypha Technologies Ltd.</span> <span class="inline-block">Registered in England and Wales, no.&nbsp;16665133.</span>
@@ -182,13 +176,9 @@ const everything = [
     </footer>
     </div>
     <script>
-      /* The lights and drawings that move for ever rest while they are off
-         the screen: a section scrolled away keeps its place in its cycle
-         and goes on from there when it comes back. */
-      const rest = new IntersectionObserver((entries) => {
-        for (const e of entries) e.target.toggleAttribute("data-off", !e.isIntersecting);
-      });
-      for (const el of document.querySelectorAll(".theme-ember, .k-lit, .dg")) rest.observe(el);
+      import { onVisible } from "../lib/motion";
+
+      for (const el of document.querySelectorAll(".theme-ember, .k-lit, .dg")) onVisible(el, (on) => el.toggleAttribute("data-off", !on));
     </script>
   </body>
 </html>

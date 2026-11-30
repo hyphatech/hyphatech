@@ -1,8 +1,6 @@
 import type { ThemeRegistration } from "shiki";
 
-/* Code in the site's own tokens, so a block follows the ground it sits
-   on, night or paper: ink for the text, gold for the words of the
-   language, graphite for what is said about it. */
+/* Site tokens, so a block follows the ground it sits on. */
 export const codeTheme: ThemeRegistration = {
   name: "hypha",
   type: "dark",

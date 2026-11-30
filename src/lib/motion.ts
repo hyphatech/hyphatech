@@ -1,15 +1,21 @@
-/* What everything that moves on the site shares: whether the reader
-   asked for less motion, word of an element coming on and off screen,
-   and a clock that runs only while it is on screen and its tab open. */
+/* glide and state are site.css's --ease-glide and --ease-state. */
+export const EASE = {
+  glide: "cubic-bezier(0.16, 1, 0.3, 1)",
+  state: "cubic-bezier(0.4, 0, 0.2, 1)",
+  fade: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+  draw: "cubic-bezier(0.65, 0, 0.35, 1)",
+  rise: "cubic-bezier(0.25, 1, 0.5, 1)",
+};
+
+/* How far down the screen a figure starts arriving as it is scrolled to. */
+export const SHARE = 0.85;
 
 export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-/* Calls `seen` each time `element` comes on screen or leaves it. */
 export function onVisible(element: Element, seen: (visible: boolean) => void) {
   new IntersectionObserver((entries) => seen(entries.at(-1)?.isIntersecting ?? false)).observe(element);
 }
 
-/* Calls `run` once, the first time `element` is on screen. */
 export function onceVisible(element: Element, run: () => void, options?: IntersectionObserverInit) {
   const watch = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
@@ -19,10 +25,8 @@ export function onceVisible(element: Element, run: () => void, options?: Interse
   watch.observe(element);
 }
 
-/* Calls `step` once a frame with the seconds since the last, never more
-   than a thirtieth so a stalled frame is not a jump, while `element` is
-   on screen and its tab open. A step that returns false rests the clock
-   until `play` is called. */
+/* Steps at most a thirtieth of a second, so a stalled frame is not a
+   jump. A step that returns false rests the clock until `play`. */
 export function whileVisible(element: Element, step: (seconds: number) => boolean | void) {
   let visible = false;
   let frame = 0;
@@ -48,8 +52,6 @@ export function whileVisible(element: Element, step: (seconds: number) => boolea
   return { play };
 }
 
-/* Calls `run` at most once a frame while the page scrolls or the window
-   resizes, and once now. */
 export function onScroll(run: () => void) {
   let frame = 0;
   const soon = () => {
@@ -64,12 +66,8 @@ export function onScroll(run: () => void) {
   return soon;
 }
 
-/* Whether an element is on screen above `share` of its height as the
-   page loads: a figure seen on arrival is simply there, and one above
-   or below the screen waits to be scrolled to, from either way. The
-   same share, as an observer's margin, is where it starts. */
-export const arrived = (element: Element, share: number) => {
+export const onScreen = (element: Element) => {
   const box = element.getBoundingClientRect();
-  return box.bottom > 0 && box.top < innerHeight * share;
+  return box.bottom > 0 && box.top < innerHeight;
 };
 export const marginAt = (share: number) => `0px 0px -${Math.round((1 - share) * 100)}% 0px`;

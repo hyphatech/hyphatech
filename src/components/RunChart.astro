@@ -1,18 +1,9 @@
 ---
-/* The demo's run after you signed, as its journal records it: each item
-   a row, its name at the left and a bar from when it started to when its
-   gates passed it, a thin red notch where a gate refused it and it was
-   mended with nobody asked, and at the bar's end what proved it, the
-   tests growing as the work does. The release is the one gold mark. The
-   time is the run's own clock. Hovered, or tapped on a touch screen, a
-   row says its item, what passed it and why any gate refused it, in the
-   journal's words. Below a wide screen, where the drawing would shrink its
-   type, each name stands over its bar instead. One series, so
-   no legend; a table of the same is there for a screen reader. The data
-   is src/content/haf-run.json, written from hypha-haf's
+/* src/content/haf-run.json is written from hypha-haf's
    examples/task-tracker/journal.jsonl by scripts/haf-run.mjs. */
 
 import run from "../content/haf-run.json";
+import released from "../content/haf-screens/released.json";
 
 const W = 1100;
 const row = 26;
@@ -28,9 +19,7 @@ const x = (t: number) => L + ((t - from) / (to - from)) * pw;
 const yOf = (i: number) => T + i * row + row / 2;
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-/* The axis in minutes into the run, never read as a time of day. */
 const minutes = (s: number) => `${Math.round(s / 60)} min`;
-/* An item's name in plain words, where the journal's names its tools. */
 const plain: Record<number, string> = {
   1: "Scaffold",
   5: "Rule: due date in the future",
@@ -38,8 +27,6 @@ const plain: Record<number, string> = {
   11: "API spec and client schemas",
 };
 const nameOf = (it: { id: number; name: string }) => plain[it.id] ?? it.name;
-/* What proved an item, said short: the tests passing so far, its
-   scenarios, or its gates. */
 const proof = (checks: string) => {
   const t = checks.match(/tests (\d+)\/\d+/);
   if (t) return `${t[1]} tests pass`;
@@ -47,17 +34,18 @@ const proof = (checks: string) => {
   if (e) return `${e[1]} scenarios proven`;
   return checks.includes("printed") ? "API printed" : "builds";
 };
-/* A gate's name as a reader knows it. */
 const gates: Record<string, string> = { "Pg.verify": "statements", "openapi.json printed": "API spec printed", "tasks.zod.ts printed": "client schemas printed" };
 const gate = (g: string) => gates[g] ?? g;
 const checksOf = (checks: string) =>
   checks.split(" ✓").map((c) => c.trim()).filter(Boolean).map((c) => gate(c.replace(/^acceptance over HTTP: (\d+\/\d+) examples$/, "$1 scenarios proven")));
-/* A refusal's reason without the file and line it names. */
 const why = (w: string) => w.replace(/^[\w./:]+ · /, "");
 const took = `${Math.round(run.took / 60)} min`;
 const spent = `$${run.spent.toFixed(2)}`;
 const ticks = [300, 480, 660, 840].filter((t) => t > from);
 const last = run.items.at(-1)!;
+const version = JSON.stringify(released).match(/task-tracker (\d+\.\d+\.\d+)/)![1];
+const tx = x(last.to!) + 10;
+const ty = yOf(run.items.length - 1);
 
 const pct = (t: number) => `${((t - from) / (to - from)) * 100}%`;
 const itemOf = (it: (typeof run.items)[number]) =>
@@ -74,17 +62,20 @@ const itemOf = (it: (typeof run.items)[number]) =>
         </g>
       ))}
       {run.items.map((it, i) => (
-        <g class="item" data-item={itemOf(it)}>
+        <g class="item" data-item={itemOf(it)} data-from={it.from} data-to={it.to}>
           <rect class="hit" x="0" y={yOf(i) - row / 2} width={W} height={row} />
           <text class="name" x={L - 16} y={yOf(i) + 4} text-anchor="end">{nameOf(it)}</text>
           <rect class="bar" x={x(it.from!)} y={yOf(i) - 4} width={Math.max(4, x(it.to!) - x(it.from!))} height="8" rx="4" />
-          {it.refused.map((r) => <rect class="refusal" x={x(r.t) - 1} y={yOf(i) - 7} width="2" height="14" rx="1" />)}
+          {it.refused.map((r) => <rect class="refusal" data-t={r.t} x={x(r.t) - 1} y={yOf(i) - 7} width="2" height="14" rx="1" />)}
           {i < run.items.length - 1 ? <text class="proof" x={x(it.to!) + 10} y={yOf(i) + 4}>{proof(it.checks!)}</text> : <text class="proof" x={x(it.from!) - 10} y={yOf(i) + 4} text-anchor="end">{proof(it.checks!)}</text>}
         </g>
       ))}
-      <circle class="released" cx={x(last.to!) + 14} cy={yOf(run.items.length - 1)} r="5" />
-      <text class="released-label" x={x(last.to!) + 26} y={yOf(run.items.length - 1) + 4}>Released</text>
-      <text class="proof" x={x(last.to!) + 26} y={yOf(run.items.length - 1) + 20}>in {took}, {spent}</text>
+      <g class="tag">
+        <rect class="tag-edge" x={tx} y={ty - 10} width="44" height="20" rx="10" pathLength="1" />
+        <text class="tag-name" x={tx + 22} y={ty + 4} text-anchor="middle">{version}</text>
+      </g>
+      <text class="released-label" x={tx + 54} y={ty + 5}>Released</text>
+      <text class="proof released-cost" x={tx} y={ty + 28}>in {took}, {spent}</text>
     </svg>
     <div class="narrow" aria-hidden="true">
       <div class="rows">
@@ -92,17 +83,16 @@ const itemOf = (it: (typeof run.items)[number]) =>
         {ticks.map((t) => <span class="tick" style={`left:${pct(t)}`} />)}
       </div>
       {run.items.map((it) => (
-        <div class="item" data-item={itemOf(it)}>
+        <div class="item" data-item={itemOf(it)} data-from={it.from} data-to={it.to}>
           <p class="line"><span class="name">{nameOf(it)}</span><span class="proof">{proof(it.checks!)}</span></p>
           <div class="track">
             <span class="bar" style={`left:${pct(it.from!)};width:max(4px,calc(${pct(it.to!)} - ${pct(it.from!)}))`} />
-            {it.refused.map((r) => <span class="refusal" style={`left:calc(${pct(r.t)} - 1px)`} />)}
-            {it === last && <span class="released" style={`left:calc(${pct(last.to!)} + 9px)`} />}
+            {it.refused.map((r) => <span class="refusal" data-t={r.t} style={`left:calc(${pct(r.t)} - 1px)`} />)}
           </div>
         </div>
       ))}
       </div>
-      <p class="released-line"><span class="released-label">Released</span> <span class="proof">in {took}, {spent}</span></p>
+      <p class="released-line"><span class="tag">{version}</span> <span class="released-label">Released</span> <span class="proof">in {took}, {spent}</span></p>
       <div class="track axis-row">
         {ticks.map((t) => <span class="axis" style={`left:${pct(t)}${(t - from) / (to - from) < 0.08 ? ";transform:none" : ""}`}>{minutes(t)}</span>)}
       </div>
@@ -116,6 +106,11 @@ const itemOf = (it: (typeof run.items)[number]) =>
 </figure>
 
 <style>
+  /* HAF's brasa and ibirá (DESIGN.md, Garoa). */
+  .run {
+    --refused: #d87676;
+    --ok: #9acaa2;
+  }
   .run svg {
     display: block;
     width: 100%;
@@ -123,7 +118,6 @@ const itemOf = (it: (typeof run.items)[number]) =>
     overflow: visible;
     font-family: var(--font-sans);
   }
-  .run table.sr-only caption { display: none; }
   .run .narrow { display: none; }
   @media (width < 72rem) {
     .run svg.wide { display: none; }
@@ -142,8 +136,8 @@ const itemOf = (it: (typeof run.items)[number]) =>
   .narrow .item:is(:hover, [data-on])::before { background: color-mix(in oklab, var(--color-ink) 5%, transparent); }
   .narrow .item:is(:hover, [data-on]) :is(.name, .proof) { color: var(--color-ink); }
   .narrow .bar { position: absolute; top: 0; height: 8px; border-radius: 4px; background: color-mix(in oklab, var(--color-ink) 78%, transparent); }
-  .narrow .refusal { position: absolute; top: -3px; width: 2px; height: 14px; border-radius: 1px; background: #d0574a; }
-  .narrow .released { position: absolute; top: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-on-night); box-shadow: 0 0 0 2px var(--color-ivory); }
+  .narrow .refusal { position: absolute; top: -3px; width: 2px; height: 14px; border-radius: 1px; background: var(--refused); }
+  .narrow .tag { display: inline-block; padding: 0 0.5rem; margin-right: 0.25rem; border: 1px solid var(--accent-on-night); border-radius: 999px; font-size: 0.75rem; line-height: 1.125rem; color: var(--accent-on-night); font-variant-numeric: tabular-nums; }
   .narrow .released-line { margin-top: 0.5rem; text-align: right; line-height: 1.25rem; }
   .narrow .released-label { font-size: 0.875rem; font-weight: 500; color: var(--color-ink); }
   .narrow .axis-row { margin-top: 0.75rem; height: 1rem; }
@@ -174,25 +168,28 @@ const itemOf = (it: (typeof run.items)[number]) =>
   }
   .bar {
     fill: color-mix(in oklab, var(--color-ink) 78%, transparent);
+    transform-box: fill-box;
+    transform-origin: left center;
   }
-  /* A refusal: a thin red notch across the bar at the moment a gate
-     refused it, a moment in the run, mended with nobody asked. */
   .refusal {
-    fill: #d0574a;
+    fill: var(--refused);
   }
-  .released {
+  .tag-edge {
+    fill: none;
+    stroke: var(--accent-on-night);
+    stroke-width: 1;
+    stroke-dasharray: 1 0;
+  }
+  .tag-name {
+    font-size: 12px;
     fill: var(--accent-on-night);
-    stroke: var(--color-ivory);
-    stroke-width: 2;
+    font-variant-numeric: tabular-nums;
   }
   .released-label {
     font-size: 14px;
     font-weight: 500;
     fill: var(--color-ink);
   }
-  /* The popover: the item and when it ran on one line, its checks as a
-     row of small ticked chips, and each refusal a short block edged in
-     red, its gate and its reason. Compact, opened under the bar. */
   .tip {
     position: absolute;
     left: 0;
@@ -215,21 +212,52 @@ const itemOf = (it: (typeof run.items)[number]) =>
     display: inline-flex; align-items: center; gap: 0.25rem;
     padding: 0 0.5rem; border-radius: 999px;
     font-size: 0.75rem; line-height: 1.25rem; color: color-mix(in oklab, var(--color-ink) 80%, var(--color-graphite));
-    background: color-mix(in oklab, #5aa06e 14%, transparent);
+    background: color-mix(in oklab, var(--ok) 14%, transparent);
   }
-  .tip :global(.checks li::before) { content: "✓"; font-weight: 700; color: #5aa06e; }
+  .tip :global(.checks li::before) { content: "✓"; font-weight: 500; color: var(--ok); }
   .tip :global(.refusal-note) {
-    margin-top: 0.5rem; padding: 0.25rem 0 0.25rem 0.5rem;
-    border-left: 2px solid #d0574a;
+    margin-top: 0.5rem;
     font-size: 0.75rem; line-height: 1rem; color: var(--color-graphite);
   }
-  .tip :global(.refusal-note b) { display: block; font-weight: 500; color: color-mix(in oklab, #d0574a 75%, var(--color-ink)); }
+  .tip :global(.refusal-note b) { display: block; font-weight: 500; color: var(--refused); }
 </style>
 
 <script>
-  /* Hovered, or tapped on a touch screen, a row says its item, when it
-     ran, what passed it and why any gate refused it. A second tap, or a
-     tap anywhere else, puts it away. */
+  import { EASE, SHARE, marginAt, onceVisible, onScreen, reducedMotion } from "../lib/motion";
+
+  const RUN = { start: 100, row: 35, grow: 320, show: 220, draw: 400, ease: EASE.glide };
+  for (const fig of document.querySelectorAll<HTMLElement>("figure.run")) {
+    if (reducedMotion.matches) break;
+    if (onScreen(fig)) continue;
+    const held: Animation[] = [];
+    const hold = (el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+      const a = el.animate(keyframes, { ...options, fill: "backwards" });
+      a.pause();
+      held.push(a);
+    };
+    const shows = (el: Element, delay: number) => hold(el, [{ opacity: 0 }, { opacity: 1 }], { duration: RUN.show, easing: "ease-out", delay });
+    let end = 0;
+    for (const layout of fig.querySelectorAll(":scope svg.wide, :scope .narrow")) {
+      layout.querySelectorAll<HTMLElement | SVGGElement>(".item[data-from]").forEach((item, i) => {
+        const [start, stop] = [Number(item.dataset.from), Number(item.dataset.to)];
+        const at = RUN.start + i * RUN.row;
+        const bar = item.querySelector(".bar");
+        if (bar) hold(bar, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: RUN.grow, easing: RUN.ease, delay: at });
+        /* Near enough where the eased bar reaches the refusal. */
+        for (const r of item.querySelectorAll<HTMLElement | SVGElement>(".refusal")) {
+          const share = (Number(r.dataset.t) - start) / Math.max(1, stop - start);
+          hold(r, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: at + share * RUN.grow * 0.5 });
+        }
+        for (const p of item.querySelectorAll(".proof")) shows(p, at + RUN.grow * 0.6);
+        end = Math.max(end, at + RUN.grow);
+      });
+    }
+    for (const edge of fig.querySelectorAll(".tag-edge")) hold(edge, [{ strokeDasharray: "0 1" }, { strokeDasharray: "1 0" }], { duration: RUN.draw, easing: RUN.ease, delay: end - 100 });
+    for (const r of fig.querySelectorAll(".tag-name, .narrow .tag")) shows(r, end + RUN.draw * 0.4);
+    for (const r of fig.querySelectorAll(".released-label, .released-cost, .released-line")) shows(r, end + RUN.draw * 0.6);
+    onceVisible(fig, () => held.forEach((a) => a.play()), { rootMargin: marginAt(SHARE) });
+  }
+
   for (const box of document.querySelectorAll<HTMLElement>("[data-run]")) {
     const tip = box.querySelector<HTMLElement>("[data-tip]")!;
     const el = (tag: string, cls: string, ...kids: (Node | string)[]) => {
@@ -246,7 +274,7 @@ const itemOf = (it: (typeof run.items)[number]) =>
         tip.replaceChildren(
           el("div", "head", el("b", "", it.name), el("span", "", it.when)),
           el("ul", "checks", ...it.checks.map((c) => el("li", "", c))),
-          ...it.refused.map((r) => el("div", "refusal-note", el("b", "", `Refused by ${r.gate}, then mended`), r.why)),
+          ...it.refused.map((r) => el("div", "refusal-note", el("b", "", `Refused by ${r.gate} and mended`), r.why)),
         );
         const bar = (g.querySelector(".bar") ?? g).getBoundingClientRect();
         const b = box.getBoundingClientRect();

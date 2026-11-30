@@ -1,8 +1,4 @@
 ---
-/* Experts decide, agents build, drawn as one board: each part rises
-   out of the gold outline the plan gave it. Built and still under
-   reduced motion. Lit night, as the jig. */
-
 import Users from "@lucide/astro/icons/users";
 import CreditCard from "@lucide/astro/icons/credit-card";
 import Server from "@lucide/astro/icons/server";
@@ -15,7 +11,10 @@ import { WIDTH, P, baseOf, gridOf, pointOf, iconMatrix } from "./decisions-geome
 import { litSides } from "./iso/lit";
 import "./iso/lit.css";
 
-const { checks = true } = Astro.props as { checks?: boolean };
+interface Props {
+  checks?: boolean;
+}
+const { checks = true } = Astro.props;
 const id = `blueprint-${Math.random().toString(36).slice(2, 8)}`;
 const rise = k.screenRise(1, P);
 const parts = [
@@ -40,6 +39,7 @@ const parts = [
     sides: litSides(ring, 0, p.h, P),
     mark: iconMatrix({ at: [c[0], c[1], p.h], size: Math.min(p.plan.w, p.plan.d) * 0.9, icon: "globe" }),
     sink: p.h * rise,
+    lift: (() => { const ys = ring.map(([x, y]) => pointOf([x, y, p.h])[1]); return Math.max(...ys) - Math.min(...ys); })(),
   };
 });
 const built = [...parts].sort((a, b) => a.depth - b.depth);
@@ -51,7 +51,6 @@ const ys = ([[-64, -64, 30], [64, 64, -4], [64, -64, 0], [-64, 64, 0]] as k.Poin
 const top = Math.floor(Math.min(...ys)) - 4;
 const viewBox = `0 ${top} ${WIDTH} ${Math.ceil(Math.max(...ys)) + 4 - top}`;
 const focus = pointOf([0, 0, 0]);
-
 ---
 
 <div class="blueprint lit-night" data-blueprint data-checks={checks ? "" : undefined} aria-hidden="true">
@@ -68,6 +67,7 @@ const focus = pointOf([0, 0, 0]);
         </linearGradient>
       ))}
       {parts.map((p) => <clipPath id={`${id}-clip-${p.order}`}><path d={p.clip} /></clipPath>)}
+      {parts.map((p) => <clipPath id={`${id}-top-${p.order}`}><path d={p.slab.top} /></clipPath>)}
     </defs>
 
     <g class="solid base">
@@ -89,8 +89,10 @@ const focus = pointOf([0, 0, 0]);
             <path class="top" d={p.slab.top} fill={`url(#${id}-part)`} />
             <path class="edge" d={p.slab.outline} />
             <path class="crease" d={p.slab.crease} />
-            <g class="icon" transform={p.mark}><p.icon size={24} stroke-width={1.6} /></g>
-            <g class="icon check" transform={p.mark}><Check size={24} stroke-width={2} /></g>
+            <g clip-path={`url(#${id}-top-${p.order})`} style={`--lift:${p.lift.toFixed(2)}px`} data-lift={p.lift.toFixed(2)}>
+              <g class="slide" data-face="icon"><g class="icon" transform={p.mark}><p.icon size={24} stroke-width={1.6} /></g></g>
+              <g class="slide" data-face="check"><g class="icon check" transform={p.mark}><Check size={24} stroke-width={2} /></g></g>
+            </g>
           </g>
         </g>
       ))
@@ -99,18 +101,23 @@ const focus = pointOf([0, 0, 0]);
 </div>
 
 <script>
-  import { reducedMotion, onceVisible, whileVisible } from "../lib/motion";
+  import { EASE, reducedMotion, onceVisible, whileVisible } from "../lib/motion";
 
-  /* The board builds once, as soon as it is seen: every part rises out of
-     the outline the plan gave it, fast, and stays. Then, unless the
-     page turns it off, every few seconds a quick run checks every part,
-     its icon a gold check for a moment. */
-  const RISE = 0.45;
-  const STAGGER = 0.07;
-  const CYCLE = 4, EACH = 0.16, SHOW = 0.9;
+  const RISE = 0.7;
+  const STAGGER = 0.09;
+  const EACH = 0.15, SHOW = 1.2, PAUSE = 5;
+  const CYCLE = EACH * 5 + SHOW + 0.5 + PAUSE;
   const RUN = [2, 0, 1, 5, 3, 4];
   const ease = (t: number) => 1 - Math.pow(1 - t, 3);
   const clamp = (t: number) => Math.max(0, Math.min(1, t));
+
+  const turn = (el: SVGGElement, toCheck: boolean) => {
+    const lift = Number(el.querySelector<SVGGElement>("[data-lift]")?.dataset.lift ?? 0);
+    const [out, into] = (toCheck ? ["icon", "check"] : ["check", "icon"]).map((f) => el.querySelector<SVGGElement>(`[data-face="${f}"]`)!);
+    for (const face of [out, into]) face.getAnimations().forEach((a) => a.cancel());
+    out.animate([{ transform: "none" }, { transform: `translateY(${-lift}px)` }], { duration: 320, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
+    into.animate([{ transform: `translateY(${lift}px)` }, { transform: "none" }], { duration: 650, easing: EASE.rise, delay: 120, fill: "both" });
+  };
 
   if (!reducedMotion.matches)
     for (const root of document.querySelectorAll<HTMLElement>("[data-blueprint]")) {
@@ -126,7 +133,6 @@ const focus = pointOf([0, 0, 0]);
         () => {
           let t = 0;
           const checks = root.hasAttribute("data-checks");
-          /* Without checks, the clock stops once the parts are built. */
           whileVisible(root, (dt) => {
             t += dt;
             const building = t <= built + dt;
@@ -137,7 +143,9 @@ const focus = pointOf([0, 0, 0]);
             const c = after % CYCLE;
             for (const p of parts) {
               const s = c - RUN.indexOf(p.i) * EACH;
-              p.el.classList.toggle("checked", s > 0 && s < SHOW);
+              const on = s > 0 && s < SHOW;
+              if (on !== p.el.classList.contains("checked")) turn(p.el, on);
+              p.el.classList.toggle("checked", on);
             }
           });
         },
@@ -159,10 +167,7 @@ const focus = pointOf([0, 0, 0]);
   .bp .plan { fill: none; stroke: var(--accent-on-night); stroke-width: 1; stroke-linejoin: round; }
   .bp .part .crease { transition: stroke 500ms ease-out; }
   .bp .part.checked .crease { stroke: var(--accent-on-night); transition: none; }
-  .bp .icon { transition: opacity 200ms ease-out; }
-  .bp .check { opacity: 0; }
+  .bp [data-face="check"] { transform: translateY(var(--lift)); }
   .bp .check :global(svg) { color: var(--accent-on-night); }
-  .bp .part.checked .icon:not(.check) { opacity: 0; }
-  .bp .part.checked .check { opacity: 1; }
   .bp .icon :global(svg) { color: var(--ln-icon); overflow: visible; transition: color 500ms ease-out; }
 </style>

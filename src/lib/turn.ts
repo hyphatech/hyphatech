@@ -1,12 +1,3 @@
-/* The landing's turn: one drawing, two steps: the principle's heading
-   over the jig, then Hypha's heading with Hypha's levels arriving on the
-   drawing. Where and how long the stage is held is the stylesheet's;
-   here the stage gives it its height, and Hypha arrives as the mark the
-   stylesheet places for it passes the screen's middle. On a screen too
-   low to turn the heading in place, Hypha arrives as its own heading
-   reaches the screen. The ground's light follows the scroll through the
-   whole turn. With reduced motion everything is simply there. */
-
 import { onScroll, reducedMotion } from "./motion";
 
 /* As site.css turns the heading in place (.k-turn-mark). */

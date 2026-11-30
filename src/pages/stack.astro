@@ -21,25 +21,9 @@ import Cpu from "@lucide/astro/icons/cpu";
 import Milestone from "@lucide/astro/icons/milestone";
 import FileCode from "@lucide/astro/icons/file-code";
 
-/* Hypha Stack, the open half of Hypha: what anyone can read and build
-   on. The ontology and the practices are the factory's, and on its
-   page.
-
-   top           what it is in two lines, its name in the lede, the
-                 ways in
-   components    capabilities, each with the libraries that provide it
-   ocaml         OCaml, sold by what it catches and who trusts it, the
-                 stack's outermost boundary, never the thing sold
-   build         the ways in
-
-   Claim only what the repositories bear out; where a thing holds only
-   once turned on, say so. No promises, dates, roadmap or private links. */
-
 const page = (slug: string) => `/stack/${slug}/`;
 
-/* The map's capabilities that open code provides; a library may serve
-   several, and each has its own page. The map links its concepts to
-   these by id. */
+/* The map links its concepts to these by id. */
 const spindle = { name: "Spindle", href: page("spindle") };
 const capabilities = [
   {
@@ -53,7 +37,7 @@ const capabilities = [
     id: "contracts",
     icon: Braces,
     name: "Data contracts",
-    is: "Unified JSON contracts, strict by the standard, for backend, frontend and agents. Printed as JSON Schema and Zod.",
+    is: "Unified JSON contracts, strict by the standard, for the back end, the front end and agents. Printed as JSON Schema and Zod.",
     by: [{ name: "Wiretype", href: page("wiretype") }, spindle],
   },
   {
@@ -81,7 +65,7 @@ const capabilities = [
     id: "messaging",
     icon: ListTodo,
     name: "Jobs",
-    is: "A durable job queue in your own Postgres that scales. Scheduled, prioritised and resilient.",
+    is: "A durable job queue that scales, in your own Postgres. Scheduled, prioritised and resilient.",
     by: [{ name: "Spool", href: page("spool") }],
   },
   {
@@ -97,7 +81,6 @@ const coming = [
   { name: "Integrations", icon: Webhook, is: "Webhooks, notifications and SDKs for third-party services." },
 ];
 
-
 const ocaml = [
   {
     icon: Lock,
@@ -112,21 +95,21 @@ const ocaml = [
   {
     icon: Milestone,
     title: "Proven over time",
-    body: "Thirty years mature, stable, and trusted where a mistake costs money.",
+    body: "Mature and stable after thirty years, and trusted where a mistake costs money.",
   },
 ];
 
-/* OCaml's users, labelled as OCaml's, never Hypha's. */
 const users = ["Jane Street", "Bloomberg", "Meta", "Docker", "Ahrefs", "Tezos", "LexiFi", "Citrix"];
 
+const hero: [string, string] = ["Components made", "to fit together."];
 ---
 
 <Base
   title="Hypha Stack · Hypha"
   description="Hypha Stack: open components made to fit together, in a language that makes their contracts binding."
+  card={hero}
 >
-  {/* The hero every product page has. */}
-  <Hero slot="band" rail="Components" title={["Components made", "to fit together."]}>
+  <Hero slot="band" rail="Components" arrive title={hero}>
     Designed from the ground up to build durable software.
     <Fragment slot="actions">
       <a href="#components" class="btn-primary"><Icon icon={ArrowDown} />See the components</a>
@@ -134,15 +117,12 @@ const users = ["Jane Street", "Bloomberg", "Meta", "Docker", "Ahrefs", "Tezos", 
     </Fragment>
   </Hero>
 
-  {/* A cell per capability in one ruled grid, its icon bare; library
-      names come second, as links, since they mean nothing unopened. The
-      last row's cells, tagged WIP, name no date. */}
-  <Section id="components" rail="Everything a product needs" class="theme-light">
+  <Section arrive id="components" rail="Everything a product needs" class="theme-light">
     <Opener title="Everything a product needs, built once.">
       Each capability is made one way, tested together, and shared by
       every product built on the Stack.
     </Opener>
-    <ul class="mt-12 grid gap-px overflow-hidden rounded-panel border border-rule bg-rule md:grid-cols-2 lg:grid-cols-3">
+    <ul class="mt-12 grid gap-px overflow-hidden rounded-panel border border-rule bg-rule md:grid-cols-2 lg:grid-cols-3" data-arrive-item data-arrive-grid>
       {
         capabilities.map((c) => (
           <li id={`cap-${c.id}`} data-part={c.id} class="flex scroll-mt-24 flex-col bg-ivory p-7">
@@ -175,27 +155,21 @@ const users = ["Jane Street", "Bloomberg", "Meta", "Docker", "Ahrefs", "Tezos", 
     </ul>
   </Section>
 
-  {/* The need, then what the language states as three points beside
-      the compiler catching a case left out, and OCaml's users, labelled
-      as OCaml's. The code is an example, not taken from a product. */}
-  <Section id="ocaml" rail="OCaml holds the line" class="k-lit">
+  <Section arrive id="ocaml" rail="OCaml holds the line" class="k-lit">
     <Opener title="OCaml holds the line.">
-      Hypha Stack is built in <a href="https://ocaml.org" class="link-inline group text-ink">OCaml<Arrow way="out" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>, a language that makes contracts and failure cases explicit, with a fast, uncompromising compiler that checks every change an agent makes in seconds, stopping a mistake before the code ever runs.
+      Hypha Stack is built in <a href="https://ocaml.org" class="link-inline group text-ink">OCaml<Arrow way="out" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>, a language that makes contracts and failure cases explicit, with a fast, uncompromising compiler that checks every change an agent makes, in seconds, and stops a mistake before the code ever runs.
     </Opener>
     <div class="mt-12 grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <ul class="space-y-6">
         {
           ocaml.map((o) => (
-            <li class="k-point">
+            <li class="k-point" data-arrive-item>
               <span class="k-point-icon"><Icon icon={o.icon} /></span>
               <div><p class="font-medium">{o.title}</p><p class="mt-1 text-graphite">{o.body}</p></div>
             </li>
           ))
         }
       </ul>
-      {/* Each state a type, and the signature the only way between
-          them: refunding a draft cannot be written. The error's first
-          two lines as OCaml 5.5 prints them. */}
       <div class="k-panel">
         <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2 font-mono"><Icon icon={FileCode} />invoice.ml</span><span class="font-mono">dune build</span></p>
         <pre tabindex="0" class="k-panel-well overflow-x-auto px-5 py-4 font-mono text-sm"><code><span class="text-accent">type</span> draft <span class="text-accent">and</span> sent <span class="text-accent">and</span> paid
@@ -207,25 +181,21 @@ const users = ["Jane Street", "Bloomberg", "Meta", "Docker", "Ahrefs", "Tezos", 
   <span class="text-accent">val</span> refund <span class="text-graphite">:</span> paid t <span class="text-graphite">-&gt;</span> sent t
 <span class="text-accent">end</span>
 
-<span class="text-accent">let</span> oops <span class="text-graphite">=</span> Invoice.refund draft</code></pre>
-        {/* On a phone the error wraps without the compiler's indent,
-            rather than shrinking to fit its lines. */}
+<span class="text-accent">let</span> oops <span class="text-graphite">=</span> Invoice.refund <span class="k-code-fault">draft</span></code></pre>
+        {/* On a phone the error wraps rather than shrinking. */}
         <pre class="k-panel-foot font-mono whitespace-pre-wrap max-sm:text-xs">Error: The value draft has type draft Invoice.t
 <span class="max-sm:hidden">       </span>but an expression was expected of type <span class="text-accent">paid Invoice.t</span></pre>
       </div>
     </div>
-    {/* Stops under keyboard focus; a tap, click, Enter or Space holds
-        it until the next. */}
     <div
       class="mt-12 grid items-center gap-4 md:gap-6 md:grid-cols-margin"
       role="group"
       aria-labelledby="ocaml-users-label"
       data-strip
+      data-arrive-item
     >
       <p id="ocaml-users-label" class="t-label text-graphite">OCaml in production at</p>
-      {/* The hold, as a toggle a screen reader names and reads the state
-          of; the names stay a list beside it. The row draws its focus.
-          Shown by the script, which is what holds it. */}
+      {/* Shown by the script, which is what holds it. */}
       <button type="button" class="sr-only" aria-pressed="false" aria-controls="ocaml-users" hidden data-hold>Hold still</button>
       <div class="marquee" id="ocaml-users" data-marquee>
         <div class="marquee-track">
@@ -248,10 +218,9 @@ const users = ["Jane Street", "Bloomberg", "Meta", "Docker", "Ahrefs", "Tezos", 
 
 <script>
   import { onVisible, reducedMotion } from "../lib/motion";
+  import { arriveOnView } from "../lib/reveal";
+  arriveOnView();
 
-  /* Rests off screen; a tap or click on the row, or the hold button,
-     toggles a hold. With reduced motion it is already still, so the
-     button stays hidden. */
   const still = reducedMotion.matches;
   for (const strip of document.querySelectorAll<HTMLElement>("[data-marquee]")) {
     onVisible(strip, (visible) => strip.toggleAttribute("data-paused", !visible));
@@ -259,8 +228,7 @@ const users = ["Jane Street", "Bloomberg", "Meta", "Docker", "Ahrefs", "Tezos", 
     const button = row?.querySelector<HTMLButtonElement>("[data-hold]");
     if (!row || !button || still) continue;
     button.hidden = false;
-    /* The button's own click, from Enter or Space too, bubbles here. */
-    row.addEventListener("click", () => {
+        row.addEventListener("click", () => {
       const held = strip.toggleAttribute("data-held");
       button.setAttribute("aria-pressed", String(held));
     });

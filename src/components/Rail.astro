@@ -1,16 +1,3 @@
----
-/* A page's sections as a rail on the right edge: a hairline tick for
-   each, the one in view longer and gold, as the steps' index marks the
-   step in view. Its names show beside the ticks while the rail is
-   hovered or focused. It says at a glance that the page goes on, and
-   how far. In the margin from a laptop up; below, the page scrolls
-   under a finger anyway. Over paper its greys are paper's.
-
-   Every page has it: each section names itself with an id and a
-   `data-rail-name` (`rail` on Section, Hero and TitleBand), and the
-   rail lists them in order. A page of fewer than three has none. */
----
-
 <nav class="rail" aria-label="Sections" data-rail hidden>
   <ol></ol>
 </nav>
@@ -27,11 +14,7 @@
     --rail-graphite: var(--graphite-on-night);
     --rail-ground: var(--night);
   }
-  .rail[data-light] {
-    --rail-ink: var(--night);
-    --rail-graphite: var(--graphite-on-paper);
-    --rail-ground: var(--paper);
-  }
+  .rail[data-light],
   .rail :global(a[data-light]) {
     --rail-ink: var(--night);
     --rail-graphite: var(--graphite-on-paper);
@@ -69,9 +52,7 @@
   .rail :global(a:hover),
   .rail :global(a[aria-current]) { color: var(--rail-ink); }
 
-  /* The names: unseen until the rail is hovered or holds focus, then
-     each on the ground under its own row, so a line of the page never
-     reads through and a name over paper is paper's. */
+  /* Each name on the ground under its own row, so the page never reads through. */
   .rail :global(.name) {
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -97,8 +78,6 @@
 <script>
   import { onScroll } from "../lib/motion";
 
-  /* The page's sections, as they name themselves: each with an id and
-     a `data-rail-name`, in the order they stand. */
   for (const rail of document.querySelectorAll<HTMLElement>("[data-rail]")) {
     const targets = [...document.querySelectorAll<HTMLElement>("main [data-rail-name][id]")].map((el) => ({ el, name: el.dataset.railName! }));
     if (targets.length < 3) continue;
@@ -116,9 +95,6 @@
     });
     rail.hidden = false;
 
-    /* The section in view is the last whose top has passed the window's
-       middle, and the last of all at the page's foot; over a paper
-       section the rail takes paper's greys. */
     const update = () => {
       const middle = innerHeight / 2;
       let at = 0;
@@ -129,8 +105,8 @@
       links.forEach((a, i) => (i === at ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
       const box = rail.getBoundingClientRect();
       const under = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2).find((e) => !rail.contains(e));
-      rail.toggleAttribute("data-light", !!under?.closest(".theme-light"));
-      const light = rail.hasAttribute("data-light");
+      const light = !!under?.closest(".theme-light");
+      rail.toggleAttribute("data-light", light);
       for (const a of links) {
         const r = a.querySelector(".name")!.getBoundingClientRect();
         const below = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((e) => !rail.contains(e));

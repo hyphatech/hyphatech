@@ -50,7 +50,7 @@ export const steps: Step[] = [
   {
     title: "Mapping",
     claim: "Looked up, never improvised.",
-    body: "The signed PRDs are laid over the Ontology, which knows what each requirement means and which of them Hypha Stack covers. Those are taken as they are. Your model writes only what is unique to your product.",
+    body: "The signed PRDs are laid over the Ontology, which knows what each requirement means and which of them Hypha Stack covers. Those come from the Stack as they are. Your model writes only what is unique to your product.",
     gives: ["Proven parts, reused", "New parts, built to fit"],
   },
   {
@@ -119,7 +119,7 @@ export const held = {
 
 /* The screen: autonomy you can see. */
 export const screen: Card[] = [
-  { title: "Keeps pushing", icon: RotateCcw, body: "A refused piece goes back with what was wrong, then starts afresh." },
+  { title: "Keeps pushing", icon: RotateCcw, body: "A refused piece goes back with what was wrong and starts afresh." },
   { title: "Never stuck on one piece", icon: Split, body: "Whatever keeps failing is set aside with its diagnosis while the rest carries on." },
   { title: "Nothing lost", icon: StepForward, body: "Work outlives the screen, and a stopped run resumes where it left off." },
 ];

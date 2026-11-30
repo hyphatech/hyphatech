@@ -14,21 +14,6 @@ import Check from "@lucide/astro/icons/check";
 import Rocket from "@lucide/astro/icons/rocket";
 import Split from "@lucide/astro/icons/split";
 
-/* Services: what Hypha sells, to the two who buy it, each sent on to
-   their own page. Those who build (/startups) and those who rebuild
-   (/modernise) share one foundation and one way of working, told here
-   once, and nothing either page tells:
-
-   top     the offer, its second line in gold, on Ember
-   ways    the two, side by side, each a card on night: its drawing,
-           as the jig draws the landing's boundaries, then whom it is for.
-           building, the board's parts rising out of their gold plan
-           (the Hypha card's board); rebuilding, the same board old, a
-           gold foundation rising under each part as it is renewed
-   build   the ways in
-
-   No price, no roadmap. */
-
 const subject = (s: string) => `mailto:hello@hyphatech.io?subject=${encodeURIComponent(s)}`;
 
 const ways = [
@@ -52,13 +37,16 @@ const ways = [
   },
 ];
 
+const hero: [string, string] = ["Work with Hypha.", "Build durable software."];
 ---
 
 <Base
   title="Services · Hypha"
   description="Work with Hypha. A new product built to last, or the system your business runs on rebuilt, with Hypha's expertise and its foundation."
+  card={hero}
+  service="Services"
 >
-  <Hero slot="band" rail="Work with Hypha" title={["Work with Hypha.", "Build durable software."]}>
+  <Hero slot="band" rail="Work with Hypha" arrive title={hero}>
     A new product, or the system your business already runs on. Hypha brings the expertise and the foundation to build software that grows with you.
     <Fragment slot="actions">
       <a href={subject("Working with Hypha")} class="btn-primary"><Icon icon={Mail} />Talk to us</a>
@@ -67,36 +55,43 @@ const ways = [
   </Hero>
 
   <Section id="ways" rail="Build, or rebuild">
-    <Opener title="Build, or rebuild.">
-      One foundation under both, and one way of working, with everything
-      decided before it is built and proven before it counts.
-    </Opener>
-    <ul class="mt-12 grid gap-4 md:grid-cols-2">
-      {
-        ways.map((w) => (
-          <li class="relative isolate flex flex-col overflow-hidden rounded-panel border border-rule p-6 md:p-8 [&>*:not(.k-halftone)]:relative">
-            <div class="k-halftone" aria-hidden="true"></div>
-            <div class="mx-auto w-full max-w-[26rem] pb-4">{w.figure === Blueprint ? <Blueprint checks={false} /> : <Renew />}</div>
-            <h3 class="t-h2 mt-6">{w.title}</h3>
-            <p class="mt-3 max-w-md text-graphite">{w.body}</p>
-            <ul class="mt-6 grow space-y-2">
-              {
-                w.for.map((f) => (
-                  <li class="flex items-center gap-2">
-                    <span class="k-tick !size-4"><Check size={10} stroke-width={3.5} /></span>
-                    {f}
-                  </li>
-                ))
-              }
-            </ul>
-            <div class="mt-8">
-              <a href={w.href} class="btn"><Icon icon={w.icon} />{w.action}</a>
-            </div>
-          </li>
-        ))
-      }
-    </ul>
+    <div data-arrive>
+      <Opener title="Build, or rebuild.">
+        One foundation under both, and one way of working, with everything
+        decided before it is built and proven before it counts.
+      </Opener>
+      <ul class="mt-12 grid gap-4 md:grid-cols-2">
+        {
+          ways.map((w) => (
+            <li data-arrive-item data-arrive-glint class="relative isolate flex flex-col overflow-hidden rounded-panel border border-rule p-6 md:p-8 [&>*:not(.k-halftone)]:relative">
+              <div class="k-halftone" aria-hidden="true"></div>
+              <div class="mx-auto w-full max-w-104 pb-4">{w.figure === Blueprint ? <Blueprint checks={false} /> : <Renew />}</div>
+              <h3 class="t-h2 mt-6">{w.title}</h3>
+              <p class="mt-3 max-w-md text-graphite">{w.body}</p>
+              <ul class="mt-6 grow space-y-2">
+                {
+                  w.for.map((f) => (
+                    <li class="flex items-center gap-2">
+                      <span class="k-tick !size-4"><Check size={10} stroke-width={3.5} /></span>
+                      <span>{f}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+              <div class="mt-8">
+                <a href={w.href} class="btn"><Icon icon={w.icon} />{w.action}</a>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </Section>
 
   <Closing paths={serviceWays} />
 </Base>
+
+<script>
+  import { arriveOnView } from "../lib/reveal";
+  arriveOnView();
+</script>

@@ -1,9 +1,4 @@
 ---
-/* A section heading, one line per entry, and its lede if given: a line
-   of text, or paragraphs when the lede is long enough to need them.
-   `mark` sets the last line in gold, as the kit sets a two-line
-   heading's second line. */
-
 interface Props {
   title: string | string[];
   id?: string;
@@ -16,7 +11,7 @@ const paragraphs = lede?.trimStart().startsWith("<p");
 ---
 
 <h2 id={id} class="t-h1 max-w-2xl">
-  {lines.length === 1 ? lines[0] : lines.map((l, i) => <span class:list={["block", mark && i === lines.length - 1 && "text-accent"]}>{l}</span>)}
+  {lines.map((l, i) => <span class:list={["k-line", mark && i === lines.length - 1 && "text-accent"]}><span class="k-line-in">{l}</span></span>)}
 </h2>
 {
   lede !== undefined &&

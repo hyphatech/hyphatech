@@ -3,11 +3,6 @@ import Base from "../layouts/Base.astro";
 import TitleBand from "../components/TitleBand.astro";
 import { propositions, depth, type Proposition } from "../content/principles";
 
-/* The seven hang their numerals in the margin; propositions sit on the
-   line; remarks follow theirs at once, smaller. Every number links to its
-   own address (/principles#2.32) so it can be cited. Never name the
-   source or explain the form. */
-
 interface Line extends Proposition {
   remarks: Proposition[];
 }
@@ -28,8 +23,6 @@ for (const p of propositions) {
   title="Principles · Hypha"
   description="The principles Hypha is built on, in seven propositions."
 >
-  {/* The title alone on the dotted ground Stack's title stands on; the
-      propositions on paper. */}
   <TitleBand slot="band" rail="Principles" title="Principles" />
 
   <section class="theme-light">
@@ -38,7 +31,6 @@ for (const p of propositions) {
         {
           groups.map((g) => (
             <li id={g.n} class="scroll-mt-8 border-rule not-first:mt-16 not-first:border-t not-first:pt-12 md:not-first:mt-20 md:not-first:pt-16">
-              {/* The seven are headings, for navigation by heading. */}
               <div class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 md:grid-cols-margin">
                 <a href={`#${g.n}`} class="t-cite t-number t-h2 md:text-right" aria-label={`Proposition ${g.n}`}>{g.n}</a>
                 <h2 class="t-h2 max-w-3xl">{g.text}</h2>

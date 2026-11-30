@@ -1,24 +1,8 @@
 ---
-/* The Factory's six steps as one run, read down the page as a
-   magazine reads: each step live on HAF's own screens, the frames the hero's demo plays, across
-   the page's width, its number and claim over it and what it gives
-   under it.
-
-   The step the page has reached is the one in view: its screen plays,
-   its number turns gold, and the section's ground
-   turns to its light, cross-fading as the hero's does under the demo.
-   The other screens
-   rest, dimmed and whole. With reduced motion every step stands lit.
-   The steps stand one section padding apart, with no rule
-   between them. */
-
 import Check from "@lucide/astro/icons/check";
 import Demo from "./Demo.astro";
 import { runSteps } from "../content/screens";
 
-/* Each step's part of the run, the frames the hero's demo plays: the
-   decisions and the PRD signed, the plan, the scaffold, a stage proven
-   round by round, validation, and the release tried in the Workbench. */
 const part: Record<string, [string, number][]> = {
   Intent: [...runSteps.intent, ...runSteps.prd],
   Mapping: runSteps.mapping,
@@ -40,9 +24,6 @@ interface Props {
 const { steps } = Astro.props;
 
 const two = (n: number) => String(n).padStart(2, "0");
-/* Each step's light, one of the legal grounds, as the hero's chapters
-   take theirs: the decisions under a lamp, the build lit from the far
-   corner, the release on the horizon. */
 const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
 ---
 
@@ -85,7 +66,6 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
 <style>
   .threaded { position: relative; margin-top: 3rem; }
 
-  /* The step in view plays; the rest rest, dimmed and whole. */
   .shot { transition: filter 500ms var(--ease-state); }
   .words { transition: opacity 500ms var(--ease-state); }
   .step[data-on] .index { color: var(--accent-on-night); }
@@ -99,29 +79,20 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
 
 <script>
   import { onScroll, reducedMotion } from "../lib/motion";
-  const still = reducedMotion.matches;
 
-  for (const run of document.querySelectorAll<HTMLElement>(".threaded")) {
+  for (const run of reducedMotion.matches ? [] : document.querySelectorAll<HTMLElement>(".threaded")) {
     const steps = [...run.querySelectorAll<HTMLElement>(".step")];
     const grounds = run.closest("section")?.querySelector<HTMLElement>(".step-grounds");
     let heads: number[] = [];
-
-    const lay = () => {
-      const box = run.getBoundingClientRect();
-      heads = steps.map((step) => step.querySelector(".shot")!.getBoundingClientRect().top - box.top);
-      at = -1;
-      draw();
-    };
-
     let at = -1;
+
     const draw = () => {
-      const top = run.getBoundingClientRect().top;
-      const y = still ? Infinity : innerHeight * 0.6 - top;
+      const y = innerHeight * 0.6 - run.getBoundingClientRect().top;
       let on = 0;
       heads.forEach((h, i) => {
         if (y >= h) on = i;
       });
-      if (still || on === at) return;
+      if (on === at) return;
       at = on;
       steps.forEach((step, i) => {
         step.toggleAttribute("data-on", i === on);
@@ -130,8 +101,15 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
       if (grounds) grounds.dataset.chapter = steps[on]!.dataset.light!;
     };
 
+    const lay = () => {
+      const box = run.getBoundingClientRect();
+      heads = steps.map((step) => step.querySelector(".shot")!.getBoundingClientRect().top - box.top);
+      at = -1;
+      draw();
+    };
+
     new ResizeObserver(lay).observe(run);
     void document.fonts.ready.then(lay);
-    if (!still) onScroll(draw);
+    onScroll(draw);
   }
 </script>

@@ -15,15 +15,14 @@ import { groups, things } from "../../content/ontology";
 import { codeTheme } from "../../lib/code-theme";
 import { organization } from "../../lib/schema";
 
-/* One page per open component, the same for each, in the order a
-   reader asks: what it is, how to get it, and what code with it looks
-   like. The words and snippets are its README's. */
-
 export function getStaticPaths() {
   return components.map((c) => ({ params: { slug: c.slug }, props: { c } }));
 }
 
-const { c } = Astro.props as { c: Component };
+interface Props {
+  c: Component;
+}
+const { c } = Astro.props;
 const repo = repoUrl(c);
 
 const schema = {
@@ -38,11 +37,9 @@ const schema = {
   author: { "@id": organization["@id"] },
 };
 
-/* The capabilities its concepts belong to, linked to the map. */
 const provided = things.filter((t) => t.entry !== undefined && c.entries.includes(t.entry));
 const capabilities = groups.filter((g) => provided.some((t) => t.group === g.id));
 
-/* Splits [text](url) links out of a paragraph. */
 const runs = (p: string) =>
   p.split(/(\[[^\]]+\]\([^)]+\))/).map((s) => {
     const m = s.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
@@ -55,10 +52,6 @@ const code = "rounded-panel border border-rule p-5 text-sm overflow-x-auto";
 
 <Base title={`${c.name} · Hypha Stack`} description={`${c.name}: ${c.tagline}`} schema={schema}>
   <TitleBand slot="band" rail={c.name} title={c.name}>
-    {/* Where it stands: the Stack, then this component, on one
-        baseline, so the underlined link sits level with the name. On a
-        phone the latest version shares the line, so it never wraps
-        alone under the buttons. */}
     <div slot="above" class="t-control flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <nav aria-label="Breadcrumb">
         <ol class="flex items-center gap-2">
@@ -97,11 +90,10 @@ const code = "rounded-panel border border-rule p-5 text-sm overflow-x-auto";
     </p>
   </TitleBand>
 
-  {/* What it is, then how to get it: the margin names each part. */}
   <Section id="about" rail="About" class="theme-light">
     <div class={row}>
       <h2 class="t-label leading-6 text-graphite">About</h2>
-      <div class="max-w-[32rem] space-y-4">
+      <div class="max-w-128 space-y-4">
         {
           c.about.map((p) => (
             <p>
@@ -122,7 +114,7 @@ const code = "rounded-panel border border-rule p-5 text-sm overflow-x-auto";
           capabilities.length > 0 && (
             <p class="flex flex-wrap gap-2 pt-2">
               {capabilities.map((g) => (
-                <a href={`/stack/#cap-${g.id}`} class="t-control rounded-full border border-rule px-3 py-1 text-graphite transition-colors hover:border-graphite hover:text-ink">
+                <a href={`/stack/#cap-${g.id}`} class="t-control hit rounded-full border border-rule px-3 py-1 text-graphite transition-colors hover:border-graphite hover:text-ink">
                   {g.name}
                 </a>
               ))}
@@ -134,7 +126,7 @@ const code = "rounded-panel border border-rule p-5 text-sm overflow-x-auto";
     <div class:list={[row, "mt-12"]}>
       <h2 class="t-label leading-6 text-graphite">Install</h2>
       <div class="min-w-0 max-w-3xl space-y-4">
-        <p class=" text-graphite">From <a href="https://open-opam.org/" target="_blank" rel="noopener" class="link-inline">open-opam</a>, on OCaml 5.5 or later:</p>
+        <p class="text-graphite">From <a href="https://open-opam.org/" target="_blank" rel="noopener" class="link-inline">open-opam</a>, on OCaml 5.5 or later:</p>
         <Code code={install(c)} lang="shellscript" theme={codeTheme} class={code} />
         <p class=" text-graphite">Then in your <code class="font-mono text-sm text-ink">dune</code> file:</p>
         <Code code={c.dune} lang="lisp" theme={codeTheme} class={code} />
@@ -150,7 +142,7 @@ const code = "rounded-panel border border-rule p-5 text-sm overflow-x-auto";
             c.snippets.map((s) => (
               <li class="space-y-4">
                 <p class=" text-graphite">{s.caption}</p>
-                <Code code={s.code} lang={s.lang as never} theme={codeTheme} class={code} />
+                <Code code={s.code} lang={s.lang} theme={codeTheme} class={code} />
               </li>
             ))
           }
@@ -160,3 +152,8 @@ const code = "rounded-panel border border-rule p-5 text-sm overflow-x-auto";
 
   <Closing />
 </Base>
+
+<script>
+  import { arriveOnView } from "../../lib/reveal";
+  arriveOnView();
+</script>

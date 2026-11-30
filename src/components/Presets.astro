@@ -1,14 +1,8 @@
 ---
-/* HAF's presets, as hypha-haf's README states them: a preset names a
-   model for each kind of work, the questions and the PRD (Intent),
-   building each item (Composition) and review, each from any provider,
-   and you keep as many as you like. Four of yours, mixing makers, take
-   turns on one panel: each job's model is a reel, and a job whose model
-   changes spins to the next while the others hold, so the panel shows a
-   model chosen per job. Under it every provider HAF calls. Marks from Simple Icons, in the text colour;
-   none is gold, so no provider is sold. With reduced motion or without
-   scripts the first preset stands. */
+/* As hypha-haf's README states them. Marks from Simple Icons, never gold:
+   no provider is sold. */
 
+import type { AstroComponent } from "@lucide/astro";
 import Icon from "./Icon.astro";
 import MessagesSquare from "@lucide/astro/icons/messages-square";
 import Hammer from "@lucide/astro/icons/hammer";
@@ -51,7 +45,7 @@ const served = [
     { name: "Hopscotch", icon: Route },
     { name: "Ollama", mark: "ollama" },
   ],
-] as { name: string; mark?: string; icon?: any }[][];
+] as { name: string; mark?: string; icon?: AstroComponent }[][];
 const first = presets[0]!;
 ---
 
@@ -93,7 +87,7 @@ const first = presets[0]!;
       served.map((row) => (
         <ul>
           {row.map((p) => (
-            <li class="chip">
+            <li class="chip" data-arrive-item>
               {p.mark ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d={marks[p.mark]} /></svg> : <Icon icon={p.icon!} />}
               {p.name}
             </li>
@@ -145,10 +139,8 @@ const first = presets[0]!;
     flex: none;
   }
 
-  /* A reel shows one line; its strip runs past behind a window that
-     fades at its top and foot, so a word comes in and goes out soft.
-     The provider's reel is as wide as its widest provider, laid unseen
-     in the same cell, so a row never shifts as it turns. */
+  /* Every provider laid unseen in the reel's cell (`sizer`) holds its
+     width, so a row never shifts as it turns. */
   .reel {
     display: grid;
     align-items: start;
@@ -180,8 +172,6 @@ const first = presets[0]!;
     visibility: hidden;
   }
 
-  /* Every provider HAF calls, as chips in two rows, each from the left:
-     the makers, then the ways to any model; no label over either. */
   .strip {
     display: grid;
     gap: 0.75rem;
@@ -241,7 +231,6 @@ const first = presets[0]!;
       return item;
     };
 
-    /* Spins `strip` from what it shows, past two passers-by, to `to`. */
     const spin = (strip: HTMLElement, passing: HTMLElement[], to: HTMLElement, delay: number) => {
       const from = strip.firstElementChild!;
       const view = strip.parentElement!;

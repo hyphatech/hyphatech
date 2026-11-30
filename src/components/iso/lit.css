@@ -1,7 +1,4 @@
-/* Lit night, the colours every isometric figure takes (lit.ts shades its
-   faces): night materials and one warm light from the top right. A top
-   falls off from `-lit` to `-far`; a side face mixes `-dark` and
-   `-light` by its turn to the light. Gold stays the one mark. */
+/* lit.ts shades a top from `-lit` to `-far`, and a side by mixing `-dark` and `-light` by its turn to the light. */
 .lit-night {
   --ln-pool: color-mix(in oklab, var(--accent-on-night) 34%, transparent);
   --ln-base-lit: color-mix(in oklab, var(--accent-on-night) 7%, #16130f);

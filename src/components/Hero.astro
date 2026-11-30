@@ -1,21 +1,12 @@
 ---
-/* A page's hero, the same on every product page, in one column on the
-   page's edge: the headline in two lines, the second in gold, its words
-   under it, then the buttons. Whatever follows in the band, as the
-   Factory's demo, comes under them in `after`. On Ember, lit warm from
-   its corners, with the grain over it and the halftone growing toward
-   its foot; from a tablet up it runs under the masthead, as the
-   landing's sand does. */
-
 interface Props {
   title: [string, string];
-  /* What follows runs wider than the page and starts closer under the
-     buttons, the figure being the hero, as the Factory's demo is. */
+  /* `after` runs wider than the page. */
   wide?: boolean;
-  /* Its name on the page's rail of sections. */
   rail?: string;
+  arrive?: boolean;
 }
-const { title, wide = false, rail } = Astro.props;
+const { title, wide = false, rail, arrive = false } = Astro.props;
 const after = Astro.slots.has("after");
 ---
 
@@ -26,19 +17,23 @@ const after = Astro.slots.has("after");
   <div class:list={["relative mx-auto w-full max-w-page px-4 pt-16 sm:px-6 md:pt-32", !after && "pb-12 md:pb-16"]}>
     <div>
       <h1 class="t-hero max-w-5xl">
-        {title[0]}
-        <br />
-        <span class="text-accent">{title[1]}</span>
+        <span class:list={["k-line", arrive && "k-hero-line"]}><span class="k-line-in">{title[0]}</span></span>
+        <span class:list={["k-line text-accent", arrive && "k-hero-line"]}><span class="k-line-in">{title[1]}</span></span>
       </h1>
-      <p class="t-lede mt-8 max-w-2xl"><slot /></p>
+      <p class:list={["t-lede mt-8 max-w-2xl", arrive && "k-hero-words"]}><slot /></p>
       <div class="mt-10 flex flex-wrap gap-3"><slot name="actions" /></div>
     </div>
   </div>
   {
     after && (
-      <div class:list={["relative mx-auto px-4 pb-12 sm:px-6 md:pb-16", wide ? "mt-12 max-w-[86rem]" : "mt-12 max-w-page"]}>
+      <div class:list={["relative mx-auto px-4 pb-12 sm:px-6 md:pb-16", wide ? "mt-12 max-w-wide" : "mt-12 max-w-page"]}>
         <slot name="after" />
       </div>
     )
   }
 </section>
+
+<script>
+  import { slideWords } from "../lib/reveal";
+  for (const words of document.querySelectorAll<HTMLElement>(".k-hero-words")) slideWords(words, 180);
+</script>

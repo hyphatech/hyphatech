@@ -2,8 +2,7 @@
    cell (haf-screens/, and its README), and the run cut into the parts
    the page shows, the hero's demo whole and each of the six steps alone. */
 
-export type Run = [string, string | null, string | null, boolean];
-export type Frame = { cols: number; rows: number; lines: Run[][] };
+import type { Frame } from "../lib/screen";
 const files = import.meta.glob<{ default: Frame }>("./haf-screens/*.json", { eager: true });
 export const frame = (name: string) => files[`./haf-screens/${name}.json`]!.default;
 
@@ -55,3 +54,16 @@ export const runSteps = {
   validation: run("validate", 1, 3),
   release: [["released", 5], ...run("bench", 0.8, 2.5)] as [string, number][],
 };
+
+/* The hero's demo: the whole run, from the projects to the Workbench. */
+export const heroChapters: { title: string; frames: [string, number][] }[] = [
+  { title: "Projects", frames: [["i-projects", 2], ["i-projects-1", 1.2], ["i-projects-2", 1.4], ["i-project", 3]] },
+  { title: "Decisions", frames: runSteps.intent },
+  { title: "PRD", frames: runSteps.prd },
+  {
+    title: "Build",
+    frames: [...runSteps.mapping, ...runSteps.scaffold, ...runSteps.composition, ...runSteps.validation],
+  },
+  { title: "Release", frames: [["released", 6]] },
+  { title: "Workbench", frames: runSteps.release.slice(1) },
+];
