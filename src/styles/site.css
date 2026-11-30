@@ -691,6 +691,7 @@
   .k-turn [data-level-for="Ontology"] { order: 5; }
   .k-turn [data-level-for="Components"] { order: 6; }
   .k-turn [data-level-for="Factory"] { order: 7; }
+  .k-turn [data-level-for] .k-point-icon { color: color-mix(in oklab, var(--color-accent) calc(var(--lit, 0) * 100%), var(--color-graphite)); }
   @media (prefers-reduced-motion: no-preference) {
     .k-turn [data-level] { transition: opacity 300ms var(--ease-state) var(--arrive, 0ms); }
     [data-step="bound"] [data-level] { opacity: 0; transition-delay: 0ms; }

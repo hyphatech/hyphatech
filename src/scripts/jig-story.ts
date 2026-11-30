@@ -181,12 +181,12 @@ export function jigStory(root: HTMLElement) {
   const slot = root.querySelector<SVGGElement>("[data-object]");
   const tool = root.querySelector<SVGGElement>("[data-tool]");
   if (!svg || !plate || !well || !template || !open || !column || !clip || !painted || !glow || !under || !over || !slot || !tool) return;
-  const around = root.closest("section") ?? document;
   const stage = root.closest<HTMLElement>("[data-step]");
+  const around = root.closest("section") ?? document;
   const levels = [...root.querySelectorAll<SVGGElement>("[data-level]")].map((el) => ({
     el,
+    icons: [...around.querySelectorAll<HTMLElement>(`[data-level-for="${el.dataset.name}"] .k-point-icon`)],
     at: JSON.parse(el.dataset.level!) as number[],
-    cards: [...around.querySelectorAll<HTMLElement>(`[data-level-for="${el.dataset.name}"]`)],
     lit: 0,
   }));
   const grains = chladniOf();
@@ -287,16 +287,6 @@ export function jigStory(root: HTMLElement) {
     LEVELS.forEach((l, i) => { let g = Math.atan2(l.at[1], l.at[0]) - a; while (g <= 0.05) g += Math.PI * 2; if (g < gap) { gap = g; best = i; } });
     return best;
   };
-  let hover: readonly number[] | null = null;
-  for (const l of levels)
-    for (const c of l.cards) {
-      const hold = () => { hover = l.at; };
-      const free = () => { if (hover === l.at) hover = null; };
-      c.addEventListener("pointerenter", hold);
-      c.addEventListener("pointerleave", free);
-      c.addEventListener("focusin", hold);
-      c.addEventListener("focusout", free);
-    }
 
   const dots = Object.fromEntries([...root.querySelectorAll<HTMLCanvasElement>("[data-dots]")].map((c) => [c.dataset.dots!, c.getContext("2d")!])) as Record<"board" | "well", CanvasRenderingContext2D>;
   const inkCss = getComputedStyle(document.documentElement).getPropertyValue("--accent-on-night").trim();
@@ -333,10 +323,7 @@ export function jigStory(root: HTMLElement) {
     solid = Math.min(1, Math.max(0, (u - 0.3) / 0.15));
     const form = calm(Math.min(1, Math.max(0, (k - 0.05) / 0.45)));
     const grow = calm(Math.min(1, Math.max(0, (k - 0.4) / 0.35)));
-    if (grow >= 1 && hover) {
-      ordered = false;
-      follow(washer, dt, hover[0]! * REACH, hover[1]! * REACH, 10, 1);
-    } else if (grow >= 1) {
+    if (grow >= 1) {
       if (!ordered) { ordered = true; legTo(washer, nextFrom(washer.x, washer.y), corners(REACH)); }
       leg.t += dt;
       const q = calm(leg.t / leg.dur);
@@ -450,6 +437,7 @@ export function jigStory(root: HTMLElement) {
       const want = lit ? out.lit[i]! : 0;
       l.lit += (want - l.lit) * Math.min(1, dt * (want > l.lit ? 10 : 1.4));
       l.el.style.setProperty("--lit", l.lit.toFixed(3));
+      for (const icon of l.icons) icon.style.setProperty("--lit", l.lit.toFixed(3));
     });
     const touch = lit ? Math.max(...out.lit) : 0;
     washerLit += (touch - washerLit) * Math.min(1, dt * (touch > washerLit ? 10 : 5));
