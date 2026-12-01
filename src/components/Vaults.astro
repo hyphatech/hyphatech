@@ -18,6 +18,8 @@ const hypha: [string, string, number][] = [
   ["Rules", "how code is written", 2],
 ];
 const icons = [MessageSquareText, MapIcon, Blocks, Hammer, ListChecks, Tag];
+/* What each step does as the line reaches it, acted by its own icon, as the run's chart does. */
+const motions = ["write", "trace", "stack", "strike", "trace", "swing"];
 const project: [string, string, number?][] = [
   ["What it is", "for whom and why"],
   ["Domains", "what is core"],
@@ -55,7 +57,7 @@ const lanes = [
   </ol>
   <div class="factory">
     <ol class="steps">
-      {steps.map((s, i) => <li class="step"><span class="mark k-badge k-badge-lg k-badge-gold"><Icon icon={icons[i]!} /></span><span class="step-words"><span class="tabular-nums text-graphite">{String(i + 1).padStart(2, "0")}</span><span class="step-name">{s.title}</span></span></li>)}
+      {steps.map((s, i) => <li class="step"><span class={`mark k-badge k-badge-lg k-badge-gold m-${motions[i]}`}><Icon icon={icons[i]!} /></span><span class="step-words"><span class="tabular-nums text-graphite">{String(i + 1).padStart(2, "0")}</span><span class="step-name">{s.title}</span></span></li>)}
     </ol>
   </div>
   <ol class="feeds" aria-hidden="true">
@@ -123,35 +125,102 @@ const lanes = [
     .feed .k-relation { flex-direction: column; gap: 0.5rem; }
     .feed span.write { color: var(--accent-on-night); border-color: color-mix(in oklab, var(--accent-on-night) 50%, transparent); }
     .feed .write::before { background: var(--accent-on-night); opacity: 1; }
+
+    /* Scroll is the clock, as in the run's chart: the line draws to --p, its
+       head running hot, and each step turns gold and acts as it is reached,
+       its relations to the vaults drawing with it. */
+    .clocked .steps::before { clip-path: inset(0 calc((1 - var(--p, 1)) * 100%) 0 0); }
+    .clocked .steps::after {
+      content: ""; position: absolute; top: calc(2.75rem / 2); height: 1.5px; width: 3rem; margin-top: -0.25px;
+      left: calc(0.25rem + (100% - 0.5rem) / 12 + (100% - 0.5rem) * 5 / 6 * var(--p, 0) - 3rem);
+      background: linear-gradient(90deg, transparent, var(--accent-on-night) 30%, color-mix(in oklab, var(--accent-on-night) 35%, var(--paper)) 80%, var(--paper));
+      opacity: var(--tip, 0); transition: opacity 200ms ease-out;
+    }
+    .clocked .mark { transition: color 300ms ease-out, border-color 300ms ease-out; }
+    .clocked .mark:not(.lit) { color: color-mix(in oklab, var(--color-graphite) 70%, transparent); border-color: var(--color-rule); }
+    .clocked .feed :global(.k-relation::before) { transform-origin: center top; transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .clocked .feed :global(.k-relation span) { transition: opacity 300ms ease-out 100ms; }
+    .clocked .feed:not(.lit) :global(.k-relation::before) { transform: scaleY(0); }
+    .clocked .feed:not(.lit) :global(.k-relation span) { opacity: 0; transition-delay: 0ms; }
+
+    .mark.lit { --at: 120ms; }
+    .mark :global(svg) { transform-box: fill-box; transform-origin: center; }
+    .mark.lit.m-write :global(svg :is(path, line, rect, circle, polyline)),
+    .mark.lit.m-trace :global(svg :is(path, line, rect, circle, polyline)) {
+      stroke-dasharray: 1;
+      animation: v-write 650ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--at) + var(--i, 0) * 110ms) both;
+    }
+    .mark.lit.m-stack :global(svg :is(path, line, rect, circle, polyline)) {
+      animation: v-set 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--at) + var(--i, 0) * 120ms) both;
+    }
+    .mark.lit.m-strike :global(svg) { transform-origin: 80% 80%; animation: v-strike 640ms cubic-bezier(0.36, 0, 0.64, 1) var(--at) both; }
+    .mark.lit.m-swing :global(svg) { transform-origin: 30% 30%; animation: v-swing 900ms cubic-bezier(0.25, 1, 0.5, 1) var(--at) both; }
+  }
+  @keyframes v-write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes v-set { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+  /* The hammer lifts and comes down twice on the piece. */
+  @keyframes v-strike {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-28deg); }
+    38% { transform: rotate(4deg); }
+    58% { transform: rotate(-18deg); }
+    74% { transform: rotate(2deg); }
+  }
+  @keyframes v-swing {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(-16deg); }
+    55% { transform: rotate(8deg); }
+    80% { transform: rotate(-3deg); }
+    100% { transform: rotate(0deg); }
   }
 </style>
 
 <script>
-  import { EASE, onceVisible, onScreen, reducedMotion } from "../lib/motion";
+  import { reducedMotion } from "../lib/motion";
 
-  const STEP = 200;
+  /* Bound to the viewport: once the steps are in view the line draws to
+     Release on its own, each step turning gold and acting as it is
+     reached; out of view it is reset, to play again on return. */
+  const PER_STEP = 420;
   for (const fig of document.querySelectorAll<HTMLElement>(".vaults")) {
     if (reducedMotion.matches || !matchMedia("(width >= 64rem)").matches) continue;
-    if (onScreen(fig)) continue;
     const steps = fig.querySelector<HTMLElement>(".steps")!;
-    const rings = [...fig.querySelectorAll<HTMLElement>(".mark")];
+    const marks = [...fig.querySelectorAll<HTMLElement>(".mark")];
     const [above, below] = [...fig.querySelectorAll<HTMLElement>(".feeds")].map((f) => [...f.children] as HTMLElement[]);
-    onceVisible(
-      fig,
-      () => {
-        steps.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: STEP * 5, easing: "linear", fill: "backwards", pseudoElement: "::before" });
-        rings.forEach((ring, i) => {
-          const at = i * STEP;
-          ring.animate([{ color: "var(--color-graphite)", borderColor: "var(--color-rule)" }, { color: "var(--accent-on-night)", borderColor: "var(--accent-on-night)" }], { duration: 400, delay: at, easing: EASE.glide, fill: "backwards" });
-          for (const feed of [above?.[i], below?.[i]]) {
-            for (const rel of feed?.querySelectorAll<HTMLElement>(".k-relation") ?? []) {
-              rel.animate([{ transform: "scaleY(0)", transformOrigin: "center top" }, { transform: "none", transformOrigin: "center top" }], { duration: 300, delay: at, easing: EASE.glide, fill: "backwards", pseudoElement: "::before" });
-              for (const pill of rel.querySelectorAll("span")) pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: at + 100, easing: "ease-out", fill: "backwards" });
-            }
-          }
-        });
+    /* The strokes an icon draws or sets, each measured as one and numbered. */
+    for (const m of fig.querySelectorAll<HTMLElement>(".m-write, .m-trace, .m-stack"))
+      m.querySelectorAll<SVGGeometryElement>("path, line, rect, circle, polyline").forEach((el, i) => {
+        if (!m.classList.contains("m-stack")) el.setAttribute("pathLength", "1");
+        if (!m.classList.contains("m-write")) el.style.setProperty("--i", String(i));
+      });
+    fig.classList.add("clocked");
+    const last = marks.length - 1;
+    const draw = (p: number) => {
+      steps.style.setProperty("--p", p.toFixed(4));
+      steps.style.setProperty("--tip", p > 0.002 && p < 0.998 ? "1" : "0");
+      marks.forEach((m, i) => {
+        const on = p > 0.001 && p >= Math.min(i / last, 0.995) - 0.001;
+        m.classList.toggle("lit", on);
+        above?.[i]?.classList.toggle("lit", on);
+        below?.[i]?.classList.toggle("lit", on);
+      });
+    };
+    draw(0);
+    let frame = 0;
+    const duration = PER_STEP * last;
+    new IntersectionObserver(
+      ([entry]) => {
+        cancelAnimationFrame(frame);
+        if (!entry?.isIntersecting) return draw(0);
+        const start = performance.now();
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - start) / duration);
+          draw(p);
+          if (p < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
       },
-      { rootMargin: "0px 0px -30% 0px" },
-    );
+      { threshold: 0.6 },
+    ).observe(steps);
   }
 </script>

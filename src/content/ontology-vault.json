@@ -1,0 +1,1647 @@
+{
+ "source": "hypha-vault ontology/ontology.json, extracted for the ontology lab",
+ "groups": [
+  {
+   "id": "http",
+   "name": "HTTP and APIs"
+  },
+  {
+   "id": "contracts",
+   "name": "Data contracts"
+  },
+  {
+   "id": "data",
+   "name": "Data and persistence"
+  },
+  {
+   "id": "messaging",
+   "name": "Messaging and jobs"
+  },
+  {
+   "id": "identity",
+   "name": "Identity and access"
+  },
+  {
+   "id": "observability",
+   "name": "Observability"
+  },
+  {
+   "id": "configuration",
+   "name": "Configuration"
+  },
+  {
+   "id": "notification",
+   "name": "Notifications"
+  },
+  {
+   "id": "time",
+   "name": "Time"
+  },
+  {
+   "id": "agents",
+   "name": "Agents"
+  },
+  {
+   "id": "ui",
+   "name": "Front end"
+  },
+  {
+   "id": "terminal",
+   "name": "Terminal"
+  },
+  {
+   "id": "desktop",
+   "name": "Desktop"
+  },
+  {
+   "id": "mobile",
+   "name": "Mobile"
+  }
+ ],
+ "concepts": [
+  {
+   "id": "request",
+   "name": "Request",
+   "group": "http",
+   "is": "A call to the service, as the server receives it.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Request",
+   "refusals": [
+    "too-large",
+    "busy",
+    "unreadable",
+    "invalid",
+    "unsupported-media-type"
+   ]
+  },
+  {
+   "id": "route",
+   "name": "Route",
+   "group": "http",
+   "is": "A method and a path, with the inputs it reads, the answer it gives and the refusals it may give.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Path",
+   "refusals": [
+    "conflicting",
+    "not-found",
+    "method-not-allowed",
+    "timed-out"
+   ]
+  },
+  {
+   "id": "dependency",
+   "name": "Dependency",
+   "group": "http",
+   "is": "A value a route needs, computed from the request once, declaring what it reads and how it may refuse.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Dep",
+   "refusals": [
+    "declared"
+   ]
+  },
+  {
+   "id": "resource",
+   "name": "Resource",
+   "group": "http",
+   "is": "A value the application holds -- a pool, a client -- named once, read by routes, and supplied where the server starts.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Dep",
+   "refusals": [
+    "unsupplied",
+    "supplied-twice",
+    "not-a-resource"
+   ]
+  },
+  {
+   "id": "response",
+   "name": "Response",
+   "group": "http",
+   "is": "What a route answers, written from its declared shape.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Response",
+   "refusals": [
+    "unwritable"
+   ]
+  },
+  {
+   "id": "event-stream",
+   "name": "Event stream",
+   "group": "http",
+   "is": "Server-sent events: each kind declared with its shape, sent as it happens, and resumed from the last one a client saw.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Event",
+   "refusals": [
+    "gone"
+   ]
+  },
+  {
+   "id": "websocket",
+   "name": "Websocket",
+   "group": "http",
+   "is": "A two-way socket, its messages typed both ways.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Websocket",
+   "refusals": [
+    "closed",
+    "lost",
+    "undecodable",
+    "unwritable",
+    "upgrade-required",
+    "cross-origin",
+    "not-upgraded"
+   ]
+  },
+  {
+   "id": "refusal",
+   "name": "Refusal",
+   "group": "http",
+   "is": "A typed answer for what was wrong, and why.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Refusal",
+   "refusals": [
+    "undeclared"
+   ]
+  },
+  {
+   "id": "input",
+   "name": "Input",
+   "group": "http",
+   "is": "A single value read from the text of a path, a query, a header or a cookie, by the description a body's member is read by.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Path",
+   "refusals": [
+    "invalid"
+   ]
+  },
+  {
+   "id": "outbound-call",
+   "name": "Outbound call",
+   "group": "http",
+   "is": "A call from the service to another server.",
+   "by": "provided",
+   "library": "spindle-client",
+   "module": "Spindle_client.Body",
+   "refusals": [
+    "unsent",
+    "lost"
+   ]
+  },
+  {
+   "id": "server",
+   "name": "Server",
+   "group": "http",
+   "is": "The routes made an application, started on its sockets, served and stopped.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.App",
+   "refusals": [
+    "address-in-use",
+    "not-permitted",
+    "not-local",
+    "unknown-host",
+    "limit-out-of-range"
+   ]
+  },
+  {
+   "id": "middleware",
+   "name": "Middleware",
+   "group": "http",
+   "is": "What wraps every route: before it, and after it.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Middleware"
+  },
+  {
+   "id": "cors",
+   "name": "CORS",
+   "group": "http",
+   "is": "Another site's page allowed to call the routes, by its origin.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Cors",
+   "refusals": [
+    "cross-origin"
+   ]
+  },
+  {
+   "id": "static-files",
+   "name": "Static files",
+   "group": "http",
+   "is": "A built site or a directory of files, served with the caching each should have.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Static",
+   "refusals": [
+    "outside"
+   ]
+  },
+  {
+   "id": "health-check",
+   "name": "Health check",
+   "group": "http",
+   "is": "Whether the service can answer, each check reading a dependency.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Health",
+   "refusals": [
+    "not-ready"
+   ]
+  },
+  {
+   "id": "json-shape",
+   "name": "JSON shape",
+   "group": "contracts",
+   "is": "One description of the JSON a service takes and gives: checked on the way in, written on the way out.",
+   "by": "provided",
+   "library": "wiretype",
+   "module": "Wiretype.Object",
+   "refusals": [
+    "syntax",
+    "too-deep",
+    "required",
+    "unexpected-type",
+    "out-of-bounds",
+    "unknown-word",
+    "unknown-member",
+    "repeated-member",
+    "malformed",
+    "too-many-problems",
+    "unwritable"
+   ]
+  },
+  {
+   "id": "json-kind",
+   "name": "JSON kind",
+   "group": "contracts",
+   "is": "A string with a grammar of its own: an instant, a duration, a UUID, a URI, an address, or a kind the application names.",
+   "by": "provided",
+   "library": "wiretype",
+   "module": "Wiretype",
+   "refusals": [
+    "malformed",
+    "unspellable"
+   ]
+  },
+  {
+   "id": "schema-walk",
+   "name": "Schema walk",
+   "group": "contracts",
+   "is": "One walk of a description, as a request reads it or an answer writes it, into the named components every printer reads.",
+   "by": "provided",
+   "library": "wiretype",
+   "module": "Wiretype.Schema",
+   "refusals": [
+    "kind-shared",
+    "kind-not-a-name",
+    "key-not-text",
+    "loose"
+   ]
+  },
+  {
+   "id": "json-schema",
+   "name": "JSON Schema",
+   "group": "contracts",
+   "is": "The description as JSON Schema 2020-12.",
+   "by": "provided",
+   "library": "wiretype",
+   "module": "Wiretype.Schema"
+  },
+  {
+   "id": "zod-schema",
+   "name": "Zod schema",
+   "group": "contracts",
+   "is": "The description as a TypeScript module of Zod, for a client that is no OCaml.",
+   "by": "provided",
+   "library": "wiretype",
+   "module": "Wiretype.Schema",
+   "refusals": [
+    "unprintable"
+   ]
+  },
+  {
+   "id": "browser-codec",
+   "name": "Browser codec",
+   "group": "contracts",
+   "is": "The shapes as a Melange module that decodes and encodes in the browser as the server does.",
+   "by": "provided",
+   "library": "wiretype",
+   "module": "Wiretype.Schema",
+   "refusals": [
+    "undecodable"
+   ]
+  },
+  {
+   "id": "api-blueprint",
+   "name": "API blueprint",
+   "group": "contracts",
+   "is": "The API described for others, printed from the routes the server runs.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Openapi",
+   "refusals": [
+    "loose",
+    "unnamed"
+   ]
+  },
+  {
+   "id": "database",
+   "name": "Database",
+   "group": "data",
+   "is": "Where the service's data lives: a Postgres database or an SQLite file, made and dropped.",
+   "by": "provided",
+   "library": "rowtype-migrate.postgres",
+   "module": "Rowtype_migrate_postgres",
+   "refusals": [
+    "no-database"
+   ]
+  },
+  {
+   "id": "connection-target",
+   "name": "Connection target",
+   "group": "data",
+   "is": "How a database is reached: its hosts, its user, its TLS and how it signs in.",
+   "by": "provided",
+   "library": "postgres-eio",
+   "module": "Postgres_eio.Conninfo",
+   "refusals": [
+    "unknown-key",
+    "no-user",
+    "not-a-port",
+    "unchecked-root-cert"
+   ]
+  },
+  {
+   "id": "connection",
+   "name": "Connection",
+   "group": "data",
+   "is": "One session with a database.",
+   "by": "provided",
+   "library": "postgres-eio",
+   "module": "Postgres_eio",
+   "refusals": [
+    "unsent",
+    "refused",
+    "server",
+    "lost",
+    "closed"
+   ]
+  },
+  {
+   "id": "pool",
+   "name": "Pool",
+   "group": "data",
+   "is": "Connections to a database held open and lent, each clean for its next borrower.",
+   "by": "provided",
+   "library": "postgres-eio",
+   "module": "Postgres_eio.Pool",
+   "refusals": [
+    "busy",
+    "closed",
+    "in-memory"
+   ]
+  },
+  {
+   "id": "transaction",
+   "name": "Transaction",
+   "group": "data",
+   "is": "Statements that commit or roll back together.",
+   "by": "provided",
+   "library": "rowtype-postgres",
+   "module": "Rowtype_postgres.Transaction",
+   "refusals": [
+    "conflict",
+    "unsent",
+    "nested"
+   ]
+  },
+  {
+   "id": "statement",
+   "name": "Statement",
+   "group": "data",
+   "is": "SQL typed by what it binds and returns, checked against the database's schema without running it.",
+   "by": "provided",
+   "library": "rowtype",
+   "module": "Rowtype",
+   "refusals": [
+    "conflict",
+    "unsent",
+    "lost",
+    "refused",
+    "closed",
+    "disagrees"
+   ]
+  },
+  {
+   "id": "row",
+   "name": "Row",
+   "group": "data",
+   "is": "A typed shape of a statement's parameters or columns, decoded into a value.",
+   "by": "provided",
+   "library": "rowtype",
+   "module": "Rowtype",
+   "refusals": [
+    "undecodable",
+    "unknown-label"
+   ]
+  },
+  {
+   "id": "migration",
+   "name": "Migration",
+   "group": "data",
+   "is": "A change to the database's schema, forward only, applied in order.",
+   "by": "provided",
+   "library": "rowtype-migrate",
+   "module": "Rowtype_migrate",
+   "refusals": [
+    "behind",
+    "unknown",
+    "edited",
+    "late",
+    "failed",
+    "unproved",
+    "lock-lost",
+    "ended-own-transaction"
+   ]
+  },
+  {
+   "id": "test-database",
+   "name": "Test database",
+   "group": "data",
+   "is": "A database a test run owns, made from what the migrations make and gone once the run ends, whatever its result: on Postgres, one server for the run, a template a suite and a copy a case; on SQLite, a file a case, needing no server.",
+   "by": "provided",
+   "library": "rowtype-test",
+   "module": "Rowtype_test",
+   "refusals": [
+    "no-runtime",
+    "not-ready",
+    "setup-failed"
+   ]
+  },
+  {
+   "id": "migration-source",
+   "name": "Migration source",
+   "group": "data",
+   "is": "A library's own migrations, installed with it and applied before the application's.",
+   "by": "provided",
+   "library": "rowtype-migrate",
+   "module": "Rowtype_migrate"
+  },
+  {
+   "id": "bulk-copy",
+   "name": "Bulk copy",
+   "group": "data",
+   "is": "Many rows streamed into a table or out of a query, all or nothing.",
+   "by": "provided",
+   "library": "postgres-eio",
+   "module": "Postgres_eio",
+   "refusals": [
+    "wrong-statement",
+    "refused-midway",
+    "lost"
+   ]
+  },
+  {
+   "id": "id",
+   "name": "ID",
+   "group": "data",
+   "is": "The key a kept thing is known by, ordered by the time it was made.",
+   "by": "missing",
+   "belongs": "rowtype",
+   "refusals": [
+    "malformed"
+   ]
+  },
+  {
+   "id": "job",
+   "name": "Job",
+   "group": "messaging",
+   "is": "Work done apart from the request that asked for it, kept as a row.",
+   "by": "provided",
+   "library": "spool",
+   "module": "Spool.Id",
+   "refusals": [
+    "unencodable",
+    "bad-priority"
+   ]
+  },
+  {
+   "id": "job-kind",
+   "name": "Job kind",
+   "group": "messaging",
+   "is": "A job's name, the shape of its payload and how it runs: its queue, priority, attempts, timeout and backoff.",
+   "by": "provided",
+   "library": "spool",
+   "module": "Spool.Kind",
+   "refusals": [
+    "empty-name",
+    "priority-out-of-range",
+    "no-attempts",
+    "no-timeout",
+    "not-an-object"
+   ]
+  },
+  {
+   "id": "job-handler",
+   "name": "Job handler",
+   "group": "messaging",
+   "is": "The code that answers each attempt of a kind's jobs: done, retry, retry in a span, or discard.",
+   "by": "provided",
+   "library": "spool",
+   "module": "Spool",
+   "refusals": [
+    "timed-out",
+    "raised",
+    "undecodable-payload"
+   ]
+  },
+  {
+   "id": "queue",
+   "name": "Queue",
+   "group": "messaging",
+   "is": "A named line of jobs, taken by priority, then instant, then the order they were enqueued.",
+   "by": "provided",
+   "library": "spool",
+   "module": "Spool.Kind"
+  },
+  {
+   "id": "runner",
+   "name": "Runner",
+   "group": "messaging",
+   "is": "A worker that claims jobs under a lease, so many at once on each queue, and renews the lease or stops the job.",
+   "by": "provided",
+   "library": "spool",
+   "module": "Spool.Runner",
+   "refusals": [
+    "unrun-queue",
+    "two-handlers",
+    "no-concurrency",
+    "unreachable",
+    "unmigrated"
+   ]
+  },
+  {
+   "id": "delay",
+   "name": "Delay",
+   "group": "messaging",
+   "is": "A wait before a job may run, until an instant or for a span, and the backoff between its attempts.",
+   "by": "provided",
+   "library": "spool",
+   "module": "Spool"
+  },
+  {
+   "id": "notification",
+   "name": "Notification",
+   "group": "messaging",
+   "is": "A Postgres NOTIFY on a channel, heard by a connection that listens: a hint, never a record.",
+   "by": "provided",
+   "library": "postgres-eio",
+   "module": "Postgres_eio.Listener",
+   "refusals": [
+    "too-large",
+    "closed",
+    "lost"
+   ]
+  },
+  {
+   "id": "broadcast",
+   "name": "Broadcast",
+   "group": "messaging",
+   "is": "A live push to a topic's subscribers, in the process: a slow one is dropped, never waited for.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Broadcast",
+   "refusals": [
+    "dropped"
+   ]
+  },
+  {
+   "id": "background-work",
+   "name": "Background work",
+   "group": "messaging",
+   "is": "Work forked off a request that may be lost with the process: never a job.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Background",
+   "refusals": [
+    "raised"
+   ]
+  },
+  {
+   "id": "domain-event",
+   "name": "Domain event",
+   "group": "messaging",
+   "is": "Something that happened, kept with the change that made it.",
+   "by": "missing",
+   "belongs": "spool"
+  },
+  {
+   "id": "schedule",
+   "name": "Schedule",
+   "group": "messaging",
+   "is": "Work that recurs, at instants a rule gives.",
+   "by": "missing",
+   "belongs": "spool"
+  },
+  {
+   "id": "session",
+   "name": "Session",
+   "group": "identity",
+   "is": "A signed-in person's state, carried by a cookie from call to call and kept on the server.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Session",
+   "refusals": [
+    "internal"
+   ]
+  },
+  {
+   "id": "bearer-token",
+   "name": "Bearer token",
+   "group": "identity",
+   "is": "An OAuth access token, checked as a resource server checks one: its issuer, its signature and its scopes.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Bearer",
+   "refusals": [
+    "token-required",
+    "invalid-request",
+    "invalid-token",
+    "insufficient-scope"
+   ]
+  },
+  {
+   "id": "oauth-sign-in",
+   "name": "OAuth sign-in",
+   "group": "identity",
+   "is": "A person signed in to another service, the application its OAuth client.",
+   "by": "provided",
+   "library": "spindle-client",
+   "module": "Spindle_client.Oauth",
+   "refusals": [
+    "refused"
+   ]
+  },
+  {
+   "id": "forgery-check",
+   "name": "Forgery check",
+   "group": "identity",
+   "is": "A write from another site refused, unless its origin is trusted.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.App",
+   "refusals": [
+    "cross-origin"
+   ]
+  },
+  {
+   "id": "rate-limit",
+   "name": "Rate limit",
+   "group": "identity",
+   "is": "How often a caller may ask.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Rate",
+   "refusals": [
+    "rate-limited"
+   ]
+  },
+  {
+   "id": "identity",
+   "name": "Identity",
+   "group": "identity",
+   "is": "Who a person is: signing up and signing in.",
+   "by": "product",
+   "refusals": [
+    "not-signed-in"
+   ]
+  },
+  {
+   "id": "permission",
+   "name": "Permission",
+   "group": "identity",
+   "is": "Who may do what: a policy of the caller, the action and the object, held by the dependency that hands a route the object.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Access",
+   "refusals": [
+    "forbidden",
+    "hidden"
+   ]
+  },
+  {
+   "id": "log",
+   "name": "Log",
+   "group": "observability",
+   "is": "A line a library or the service writes.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Log"
+  },
+  {
+   "id": "trace",
+   "name": "Trace",
+   "group": "observability",
+   "is": "Spans across a request, the calls it makes and the statements it runs, sent to a collector.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Trace"
+  },
+  {
+   "id": "metrics",
+   "name": "Metrics",
+   "group": "observability",
+   "is": "Counters, gauges and histograms, written as Prometheus reads them.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Metrics"
+  },
+  {
+   "id": "secret",
+   "name": "Secret",
+   "group": "configuration",
+   "is": "Keys that sign and seal, made from a secret and given where the server starts.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Key",
+   "refusals": [
+    "too-short",
+    "unsealable"
+   ]
+  },
+  {
+   "id": "config",
+   "name": "Config",
+   "group": "configuration",
+   "is": "A process's settings, read where it starts.",
+   "by": "missing",
+   "belongs": "spindle",
+   "refusals": [
+    "missing"
+   ]
+  },
+  {
+   "id": "email",
+   "name": "Email",
+   "group": "notification",
+   "is": "A message sent to a person's address.",
+   "by": "missing",
+   "belongs": "spindle",
+   "refusals": [
+    "undeliverable",
+    "unreachable"
+   ]
+  },
+  {
+   "id": "clock",
+   "name": "Clock",
+   "group": "time",
+   "is": "The instant now, and spans: given to what needs them, so a test can give another.",
+   "by": "provided",
+   "library": "eio",
+   "module": "Eio.Time"
+  },
+  {
+   "id": "alarm",
+   "name": "Alarm",
+   "group": "time",
+   "is": "One wake-up in the process per key, set again to move it: never a job's delay.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Alarm"
+  },
+  {
+   "id": "mcp-tool",
+   "name": "MCP tool",
+   "group": "agents",
+   "is": "A tool served to an agent over MCP, its input and result typed.",
+   "by": "provided",
+   "library": "spindle-mcp",
+   "module": "Spindle_mcp",
+   "refusals": [
+    "insufficient-scope",
+    "refused"
+   ]
+  },
+  {
+   "id": "tool-question",
+   "name": "Tool question",
+   "group": "agents",
+   "is": "A tool asking a person before it acts, and acting on the answer.",
+   "by": "provided",
+   "library": "spindle-mcp",
+   "module": "Spindle_mcp.Question",
+   "refusals": [
+    "no-form-elicitation"
+   ]
+  },
+  {
+   "id": "mcp-call",
+   "name": "MCP call",
+   "group": "agents",
+   "is": "Another MCP server's tools, called.",
+   "by": "provided",
+   "library": "spindle-mcp-client",
+   "module": "Spindle_mcp_client",
+   "refusals": [
+    "refused",
+    "unreadable",
+    "unanswered",
+    "oauth",
+    "tool-failed",
+    "unsent",
+    "lost"
+   ]
+  },
+  {
+   "id": "route-client",
+   "name": "Route client",
+   "group": "ui",
+   "is": "The routes as a Melange module, printed as the build runs, so a changed route fails the browser's build.",
+   "by": "provided",
+   "library": "spindle",
+   "module": "Spindle.Melange",
+   "refusals": [
+    "invalid",
+    "lost",
+    "refused",
+    "unexpected",
+    "named-as-a-function"
+   ]
+  },
+  {
+   "id": "component",
+   "name": "Component",
+   "group": "ui",
+   "is": "A typed piece of UI written in .mlx, its props checked and its reactive reads where Solid tracks them.",
+   "by": "provided",
+   "library": "solidtype",
+   "module": "Solidtype.Jsx",
+   "refusals": [
+    "untracked-read",
+    "missing-prop",
+    "unknown-prop"
+   ]
+  },
+  {
+   "id": "island",
+   "name": "Island",
+   "group": "ui",
+   "is": "A component rendered on the server and made live in the browser.",
+   "by": "provided",
+   "library": "solidtype",
+   "module": "Solidtype.Web",
+   "refusals": [
+    "timed-out"
+   ]
+  },
+  {
+   "id": "signal",
+   "name": "Signal",
+   "group": "ui",
+   "is": "A value whose reads are tracked, and what derives from it.",
+   "by": "provided",
+   "library": "solidtype",
+   "module": "Solidtype.Solid"
+  },
+  {
+   "id": "store",
+   "name": "Store",
+   "group": "ui",
+   "is": "A record whose fields are tracked each.",
+   "by": "provided",
+   "library": "solidtype",
+   "module": "Solidtype.Store"
+  },
+  {
+   "id": "browser-storage",
+   "name": "Browser storage",
+   "group": "ui",
+   "is": "What a page keeps in this browser, across its being opened again.",
+   "by": "missing",
+   "belongs": "solidtype",
+   "refusals": [
+    "unavailable",
+    "full"
+   ]
+  },
+  {
+   "id": "fetched-data",
+   "name": "Fetched data",
+   "group": "ui",
+   "is": "A query's answer on screen, as Solid's resource holds it.",
+   "by": "provided",
+   "library": "solidtype",
+   "module": "Solidtype.Solid",
+   "refusals": [
+    "errored"
+   ]
+  },
+  {
+   "id": "context",
+   "name": "Context",
+   "group": "ui",
+   "is": "A value given to every component below it.",
+   "by": "provided",
+   "library": "solidtype",
+   "module": "Solidtype.Context"
+  },
+  {
+   "id": "accessible-primitive",
+   "name": "Accessible primitive",
+   "group": "ui",
+   "is": "An unstyled component with its roles, its keys and its focus, as Kobalte makes it.",
+   "by": "provided",
+   "library": "solidtype-kobalte",
+   "module": "Solidtype_kobalte"
+  },
+  {
+   "id": "design-system",
+   "name": "Design system",
+   "group": "ui",
+   "is": "HeroUI's look on Kobalte's behaviour.",
+   "by": "provided",
+   "library": "solidtype-heroui",
+   "module": "Solidtype_heroui.Styles"
+  },
+  {
+   "id": "field-error",
+   "name": "Field error",
+   "group": "ui",
+   "is": "A refusal shown at the field it points to, until the field is changed.",
+   "by": "provided",
+   "library": "solidtype-heroui",
+   "module": "Solidtype_heroui.Form",
+   "refusals": [
+    "submit-refused"
+   ]
+  },
+  {
+   "id": "alert",
+   "name": "Alert",
+   "group": "ui",
+   "is": "A refusal with no field, or a message, shown in place.",
+   "by": "provided",
+   "library": "solidtype-heroui",
+   "module": "Solidtype_heroui.Alert"
+  },
+  {
+   "id": "toast",
+   "name": "Toast",
+   "group": "ui",
+   "is": "An outcome shown briefly, and gone by itself.",
+   "by": "provided",
+   "library": "solidtype-heroui",
+   "module": "Solidtype_heroui.Toast"
+  },
+  {
+   "id": "loading-placeholder",
+   "name": "Loading placeholder",
+   "group": "ui",
+   "is": "What stands where content loads.",
+   "by": "provided",
+   "library": "solidtype-heroui",
+   "module": "Solidtype_heroui.Skeleton"
+  },
+  {
+   "id": "empty-state",
+   "name": "Empty state",
+   "group": "ui",
+   "is": "What a list shows with no rows.",
+   "by": "provided",
+   "library": "solidtype-heroui",
+   "module": "Solidtype_heroui.Empty_state"
+  },
+  {
+   "id": "confirm-dialog",
+   "name": "Confirm dialog",
+   "group": "ui",
+   "is": "A question answered before an action that cannot be undone.",
+   "by": "provided",
+   "library": "solidtype-kobalte",
+   "module": "Solidtype_kobalte"
+  },
+  {
+   "id": "chart",
+   "name": "Chart",
+   "group": "ui",
+   "is": "Rows of a record drawn as a plot -- bars, lines, areas, dots, cells -- on scales and their ticks, as rhp draws it.",
+   "by": "provided",
+   "library": "solidtype-rhp",
+   "module": "Solidtype_rhp.Plot"
+  },
+  {
+   "id": "command-form",
+   "name": "Command form",
+   "group": "ui",
+   "is": "A form that sends a command and shows its refusals at their fields.",
+   "by": "missing",
+   "belongs": "solidtype"
+  },
+  {
+   "id": "live-view",
+   "name": "Live view",
+   "group": "ui",
+   "is": "A screen kept current by a stream.",
+   "by": "missing",
+   "belongs": "solidtype"
+  },
+  {
+   "id": "terminal-app",
+   "name": "Terminal app",
+   "group": "terminal",
+   "is": "A program drawn in the terminal from its model: a message updates the model, and the view is drawn from it again, as the Elm architecture has it.",
+   "by": "provided",
+   "library": "mosaic",
+   "module": "Mosaic.Cmd"
+  },
+  {
+   "id": "terminal-view",
+   "name": "Terminal view",
+   "group": "terminal",
+   "is": "What a terminal-app shows, written in .mlx: boxes laid out as flexbox lays them, and text, inputs, tables, trees, markdown and code in them.",
+   "by": "provided",
+   "library": "mosaic",
+   "module": "Mosaic"
+  },
+  {
+   "id": "desktop-app",
+   "name": "Desktop app",
+   "group": "desktop",
+   "is": "The application's server and its front end in a window of their own on macOS, Windows and Linux: a Rust process starts the server on the device, on a loopback port, and opens the window on its origin, so the page and the routes are one origin and no other is allowed.",
+   "by": "provided",
+   "library": "tauri",
+   "refusals": [
+    "not-allowed",
+    "failed"
+   ]
+  },
+  {
+   "id": "mobile-app",
+   "name": "Mobile app",
+   "group": "mobile",
+   "is": "The application's browser build in an app of its own on iOS and Android, reaching the device through plugins, built by each platform's own tools.",
+   "by": "provided",
+   "library": "@capacitor/core",
+   "refusals": [
+    "unimplemented",
+    "unavailable"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "from": "route",
+   "label": "answers",
+   "to": "request"
+  },
+  {
+   "from": "route",
+   "label": "reads",
+   "to": "input"
+  },
+  {
+   "from": "input",
+   "label": "is read by",
+   "to": "json-shape"
+  },
+  {
+   "from": "route",
+   "label": "needs",
+   "to": "dependency"
+  },
+  {
+   "from": "route",
+   "label": "returns",
+   "to": "response"
+  },
+  {
+   "from": "route",
+   "label": "refuses with",
+   "to": "refusal"
+  },
+  {
+   "from": "route",
+   "label": "is typed by",
+   "to": "json-shape"
+  },
+  {
+   "from": "dependency",
+   "label": "reads",
+   "to": "request"
+  },
+  {
+   "from": "dependency",
+   "label": "reads",
+   "to": "resource"
+  },
+  {
+   "from": "resource",
+   "label": "is supplied to",
+   "to": "server"
+  },
+  {
+   "from": "server",
+   "label": "serves",
+   "to": "route"
+  },
+  {
+   "from": "middleware",
+   "label": "wraps",
+   "to": "route"
+  },
+  {
+   "from": "cors",
+   "label": "allows",
+   "to": "request"
+  },
+  {
+   "from": "static-files",
+   "label": "is served by",
+   "to": "server"
+  },
+  {
+   "from": "health-check",
+   "label": "reads",
+   "to": "dependency"
+  },
+  {
+   "from": "response",
+   "label": "is written from",
+   "to": "json-shape"
+  },
+  {
+   "from": "event-stream",
+   "label": "is a",
+   "to": "response"
+  },
+  {
+   "from": "websocket",
+   "label": "is a",
+   "to": "response"
+  },
+  {
+   "from": "refusal",
+   "label": "points at",
+   "to": "json-shape"
+  },
+  {
+   "from": "outbound-call",
+   "label": "is typed by",
+   "to": "json-shape"
+  },
+  {
+   "from": "json-kind",
+   "label": "is part of",
+   "to": "json-shape"
+  },
+  {
+   "from": "schema-walk",
+   "label": "walks",
+   "to": "json-shape"
+  },
+  {
+   "from": "json-schema",
+   "label": "is printed from",
+   "to": "schema-walk"
+  },
+  {
+   "from": "zod-schema",
+   "label": "is printed from",
+   "to": "schema-walk"
+  },
+  {
+   "from": "browser-codec",
+   "label": "is printed from",
+   "to": "schema-walk"
+  },
+  {
+   "from": "api-blueprint",
+   "label": "is printed from",
+   "to": "route"
+  },
+  {
+   "from": "api-blueprint",
+   "label": "embeds",
+   "to": "json-schema"
+  },
+  {
+   "from": "connection-target",
+   "label": "names",
+   "to": "database"
+  },
+  {
+   "from": "connection",
+   "label": "connects to",
+   "to": "connection-target"
+  },
+  {
+   "from": "pool",
+   "label": "lends",
+   "to": "connection"
+  },
+  {
+   "from": "pool",
+   "label": "is a",
+   "to": "resource"
+  },
+  {
+   "from": "statement",
+   "label": "runs on",
+   "to": "connection"
+  },
+  {
+   "from": "statement",
+   "label": "returns",
+   "to": "row"
+  },
+  {
+   "from": "transaction",
+   "label": "groups",
+   "to": "statement"
+  },
+  {
+   "from": "migration",
+   "label": "changes",
+   "to": "database"
+  },
+  {
+   "from": "migration-source",
+   "label": "holds",
+   "to": "migration"
+  },
+  {
+   "from": "test-database",
+   "label": "is made by",
+   "to": "migration"
+  },
+  {
+   "from": "bulk-copy",
+   "label": "runs on",
+   "to": "connection"
+  },
+  {
+   "from": "row",
+   "label": "is keyed by",
+   "to": "id"
+  },
+  {
+   "from": "json-kind",
+   "label": "spells",
+   "to": "id"
+  },
+  {
+   "from": "job",
+   "label": "is enqueued in",
+   "to": "transaction"
+  },
+  {
+   "from": "job",
+   "label": "is described by",
+   "to": "job-kind"
+  },
+  {
+   "from": "job-kind",
+   "label": "has a payload of",
+   "to": "json-shape"
+  },
+  {
+   "from": "job-handler",
+   "label": "answers",
+   "to": "job"
+  },
+  {
+   "from": "queue",
+   "label": "holds",
+   "to": "job"
+  },
+  {
+   "from": "runner",
+   "label": "runs",
+   "to": "queue"
+  },
+  {
+   "from": "runner",
+   "label": "claims from",
+   "to": "pool"
+  },
+  {
+   "from": "delay",
+   "label": "starts",
+   "to": "job"
+  },
+  {
+   "from": "notification",
+   "label": "wakes",
+   "to": "runner"
+  },
+  {
+   "from": "notification",
+   "label": "is heard on",
+   "to": "connection"
+  },
+  {
+   "from": "broadcast",
+   "label": "pushes over",
+   "to": "websocket"
+  },
+  {
+   "from": "background-work",
+   "label": "is caused by",
+   "to": "request"
+  },
+  {
+   "from": "domain-event",
+   "label": "is recorded in",
+   "to": "transaction"
+  },
+  {
+   "from": "schedule",
+   "label": "enqueues",
+   "to": "job"
+  },
+  {
+   "from": "session",
+   "label": "is carried by",
+   "to": "request"
+  },
+  {
+   "from": "session",
+   "label": "is kept by",
+   "to": "migration-source"
+  },
+  {
+   "from": "session",
+   "label": "proves",
+   "to": "identity"
+  },
+  {
+   "from": "secret",
+   "label": "seals",
+   "to": "session"
+  },
+  {
+   "from": "bearer-token",
+   "label": "is read by",
+   "to": "dependency"
+  },
+  {
+   "from": "bearer-token",
+   "label": "proves",
+   "to": "identity"
+  },
+  {
+   "from": "oauth-sign-in",
+   "label": "makes",
+   "to": "outbound-call"
+  },
+  {
+   "from": "forgery-check",
+   "label": "refuses",
+   "to": "request"
+  },
+  {
+   "from": "rate-limit",
+   "label": "throttles",
+   "to": "request"
+  },
+  {
+   "from": "permission",
+   "label": "guards",
+   "to": "route"
+  },
+  {
+   "from": "permission",
+   "label": "guards",
+   "to": "mcp-tool"
+  },
+  {
+   "from": "permission",
+   "label": "judges",
+   "to": "identity"
+  },
+  {
+   "from": "log",
+   "label": "records",
+   "to": "request"
+  },
+  {
+   "from": "trace",
+   "label": "spans",
+   "to": "request"
+  },
+  {
+   "from": "trace",
+   "label": "spans",
+   "to": "statement"
+  },
+  {
+   "from": "metrics",
+   "label": "measures",
+   "to": "pool"
+  },
+  {
+   "from": "config",
+   "label": "configures",
+   "to": "connection-target"
+  },
+  {
+   "from": "email",
+   "label": "is sent by",
+   "to": "job"
+  },
+  {
+   "from": "email",
+   "label": "is sent through",
+   "to": "outbound-call"
+  },
+  {
+   "from": "clock",
+   "label": "times",
+   "to": "delay"
+  },
+  {
+   "from": "clock",
+   "label": "expires",
+   "to": "session"
+  },
+  {
+   "from": "alarm",
+   "label": "waits on",
+   "to": "clock"
+  },
+  {
+   "from": "mcp-tool",
+   "label": "is served by",
+   "to": "server"
+  },
+  {
+   "from": "tool-question",
+   "label": "is asked by",
+   "to": "mcp-tool"
+  },
+  {
+   "from": "mcp-call",
+   "label": "calls",
+   "to": "mcp-tool"
+  },
+  {
+   "from": "route-client",
+   "label": "is printed from",
+   "to": "route"
+  },
+  {
+   "from": "route-client",
+   "label": "decodes with",
+   "to": "browser-codec"
+  },
+  {
+   "from": "component",
+   "label": "renders",
+   "to": "signal"
+  },
+  {
+   "from": "island",
+   "label": "is a",
+   "to": "component"
+  },
+  {
+   "from": "store",
+   "label": "is read by",
+   "to": "component"
+  },
+  {
+   "from": "store",
+   "label": "is kept by",
+   "to": "browser-storage"
+  },
+  {
+   "from": "fetched-data",
+   "label": "is fetched through",
+   "to": "route-client"
+  },
+  {
+   "from": "context",
+   "label": "is given to",
+   "to": "component"
+  },
+  {
+   "from": "design-system",
+   "label": "styles",
+   "to": "accessible-primitive"
+  },
+  {
+   "from": "field-error",
+   "label": "draws",
+   "to": "refusal"
+  },
+  {
+   "from": "alert",
+   "label": "draws",
+   "to": "refusal"
+  },
+  {
+   "from": "toast",
+   "label": "shows the outcome of",
+   "to": "route-client"
+  },
+  {
+   "from": "loading-placeholder",
+   "label": "stands for",
+   "to": "fetched-data"
+  },
+  {
+   "from": "empty-state",
+   "label": "stands for",
+   "to": "fetched-data"
+  },
+  {
+   "from": "confirm-dialog",
+   "label": "is an",
+   "to": "accessible-primitive"
+  },
+  {
+   "from": "design-system",
+   "label": "styles",
+   "to": "confirm-dialog"
+  },
+  {
+   "from": "chart",
+   "label": "is a",
+   "to": "component"
+  },
+  {
+   "from": "chart",
+   "label": "draws",
+   "to": "fetched-data"
+  },
+  {
+   "from": "command-form",
+   "label": "calls",
+   "to": "route-client"
+  },
+  {
+   "from": "command-form",
+   "label": "shows",
+   "to": "field-error"
+  },
+  {
+   "from": "live-view",
+   "label": "follows",
+   "to": "event-stream"
+  },
+  {
+   "from": "live-view",
+   "label": "draws into",
+   "to": "signal"
+  },
+  {
+   "from": "terminal-app",
+   "label": "draws",
+   "to": "terminal-view"
+  },
+  {
+   "from": "terminal-app",
+   "label": "makes",
+   "to": "outbound-call"
+  },
+  {
+   "from": "desktop-app",
+   "label": "starts",
+   "to": "server"
+  },
+  {
+   "from": "desktop-app",
+   "label": "shows",
+   "to": "component"
+  },
+  {
+   "from": "desktop-app",
+   "label": "calls",
+   "to": "route-client"
+  },
+  {
+   "from": "mobile-app",
+   "label": "shows",
+   "to": "component"
+  },
+  {
+   "from": "mobile-app",
+   "label": "calls",
+   "to": "route-client"
+  },
+  {
+   "from": "cors",
+   "label": "allows",
+   "to": "mobile-app"
+  }
+ ]
+}

@@ -1,11 +1,11 @@
 ---
 import Check from "@lucide/astro/icons/check";
 import Demo from "./Demo.astro";
+import MappingFigure from "./MappingFigure.astro";
 import { runSteps } from "../content/screens";
 
 const part: Record<string, [string, number][]> = {
   Intent: [...runSteps.intent, ...runSteps.prd],
-  Mapping: runSteps.mapping,
   Scaffold: runSteps.scaffold,
   Composition: runSteps.composition,
   Validation: runSteps.validation,
@@ -17,6 +17,7 @@ interface Step {
   claim: string;
   body: string;
   gives: string[];
+  link?: { text: string; href: string };
 }
 interface Props {
   steps: Step[];
@@ -41,10 +42,24 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
               <h3 class="t-h2 mt-3">{st.claim}</h3>
             </div>
             <div class="shot mt-6">
-              <Demo bare label={`${st.title}: ${st.claim}`} chapters={[{ title: st.title, frames: part[st.title] ?? [] }]} />
+              {st.title === "Mapping" ? (
+                <MappingFigure />
+              ) : (
+                <Demo bare label={`${st.title}: ${st.claim}`} chapters={[{ title: st.title, frames: part[st.title] ?? [] }]} />
+              )}
             </div>
             <div class="words mt-6 max-w-2xl">
-              <p class="text-graphite">{st.body}</p>
+              <p class="text-graphite">
+                {st.link && st.body.includes(st.link.text) ? (
+                  <>
+                    {st.body.split(st.link.text)[0]}
+                    <a href={st.link.href} class="link">{st.link.text}</a>
+                    {st.body.split(st.link.text).slice(1).join(st.link.text)}
+                  </>
+                ) : (
+                  st.body
+                )}
+              </p>
               <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 {st.gives.map((g) => (
                   <li class="flex items-center gap-2">

@@ -32,7 +32,7 @@ const services: Path = {
 
 const factory: Path = {
   title: "The Factory",
-  body: "The autonomous factory for durable software. You make the decisions, the Factory does the rest.",
+  body: "Make the decisions and let Hypha Autonomous Factory do the rest, turning them into a tested release, ready to ship.",
   href: "/haf/",
   action: "Explore the Factory",
   icon: Factory,

@@ -21,49 +21,59 @@ const run = (prefix: string, d: number, hold: number) => {
   return all.map(([n, x], k) => [n, k === all.length - 1 ? hold : x] as [string, number]);
 };
 
-/* The run, a part for each step: the request typed and the questions
-   that settle it, the PRD read to sign, the plan counted as it is looked
-   up, the application's parts written before a model is called, a stage
-   proven round by round, the whole proven on its service, and the
-   release tried in the Workbench, alive. Most past the questions are the
-   illustrated frames scripts/haf-illustrate.mjs draws over HAF's own. */
+/* The run, a part for each step, every frame HAF's own: the questions
+   that settle the request, the PRD read to sign, the application's parts
+   scaffolded before a model is called, a stage composed round by round,
+   each requirement with the scenarios that proved it, and the release
+   tried in the Workbench. Mapping draws no screen of its own, and the page
+   shows it as a figure (MappingFigure). */
 export const runSteps = {
   intent: [
-    ...run("intro", 0.55, 1.4),
-    ["i-question-0", 3.5],
-    ["i-thinking-0", 1.1],
-    ["i-thinking-1", 1.3],
-    ["i-thinking-2", 2.2],
-    ["i-question-1", 3],
-    ["i-question-2", 3],
-    ["i-question-3", 2.5],
-    ["i-own-words", 1.2],
-    ["i-own-words-typed-0", 0.7],
-    ["i-own-words-typed-1", 0.8],
-    ["i-own-words-typed-2", 2],
-    ["i-question-4", 3],
-    ["i-decided", 2.5],
+    ["think-0-0", 1.4],
+    ["think-0-1", 1.6],
+    ["question-0", 2.6],
+    ["think-1-0", 1.2],
+    ["think-1-1", 1.4],
+    ["question-1", 2.4],
+    ["think-2-0", 1.2],
+    ["think-2-1", 1.4],
+    ["question-2", 2.4],
+    ["think-3-0", 1.2],
+    ["think-3-1", 1.4],
+    ["question-3", 1.8],
+    ["own-words", 1],
+    ["own-words-typed-0", 0.6],
+    ["own-words-typed-1", 0.7],
+    ["own-words-typed-2", 1.6],
+    ["think-4-0", 1.2],
+    ["think-4-1", 1.4],
+    ["question-4", 2.4],
+    ["think-5-0", 1.2],
+    ["think-5-1", 1.4],
+    ["question-5", 2.4],
+    ["decided", 2.2],
   ] as [string, number][],
   prd: [
-    ["prd-0", 3.5],
-    ["prd-1", 4],
+    ["signing", 3.5],
+    ["signing-read", 3],
+    ["signing-read-2", 3],
   ] as [string, number][],
-  mapping: run("plan", 0.9, 3),
   scaffold: run("scaffold", 1.1, 3),
-  composition: run("compose", 1, 3),
-  validation: run("validate", 1, 3),
-  release: [["released", 5], ...run("bench", 0.8, 2.5)] as [string, number][],
+  composition: run("compose", 0.6, 3),
+  validation: run("proof", 2.5, 3),
+  release: [
+    ["done", 4],
+    ["workbench", 2],
+    ["workbench-1", 5],
+  ] as [string, number][],
 };
 
 /* The hero's demo: the whole run, from the projects to the Workbench. */
 export const heroChapters: { title: string; frames: [string, number][] }[] = [
-  { title: "Projects", frames: [["i-projects", 2], ["i-projects-1", 1.2], ["i-projects-2", 1.4], ["i-project", 3]] },
-  { title: "Decisions", frames: runSteps.intent },
-  { title: "PRD", frames: runSteps.prd },
-  {
-    title: "Build",
-    frames: [...runSteps.mapping, ...runSteps.scaffold, ...runSteps.composition, ...runSteps.validation],
-  },
-  { title: "Release", frames: [["released", 6]] },
+  { title: "Projects", frames: [["projects", 2], ["projects-1", 1.2], ["projects-2", 1.4], ["project", 3]] },
+  { title: "Intent", frames: runSteps.intent },
+  { title: "Sign", frames: runSteps.prd },
+  { title: "Build", frames: run("build", 0.45, 2) },
+  { title: "Release", frames: [["done", 4], ...runSteps.validation.slice(0, 3)] },
   { title: "Workbench", frames: runSteps.release.slice(1) },
 ];

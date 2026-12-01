@@ -16,6 +16,17 @@ import User from "@lucide/astro/icons/user";
 import Factory from "@lucide/astro/icons/factory";
 import type { AstroComponent } from "@lucide/astro";
 
+/* The plane's weight sits up and right of its box: drawn down and left by
+   as much, it sits in the middle of its ring. */
+const nudge = (icon: AstroComponent) => (icon === Send ? 1 : 0);
+
+/* What each step does as the work reaches it, acted by its own icon. */
+const motions = new Map<AstroComponent, string>([
+  [MessageSquareText, "write"], [Signature, "write"], [MapIcon, "trace"], [Blocks, "stack"], [Puzzle, "slot"],
+  [X, "shake"], [RotateCcw, "turn"], [Check, "write"], [ListChecks, "trace"], [Tag, "swing"], [Send, "fly"],
+]);
+const motionOf = (icon: AstroComponent) => motions.get(icon) ?? "none";
+
 const V = { you: 40, branch: 184, factory: 300 };
 const vNodes: { x: number; y: number; icon: AstroComponent; label: string; side: "right" | "left"; gold?: boolean; fail?: boolean; strong?: boolean; aside?: boolean }[] = [
   { x: V.you, y: 110, icon: MessageSquareText, label: "Intent", side: "right" },
@@ -60,12 +71,10 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
 <figure class="run-v mx-auto max-w-90 lg:hidden" aria-label="A piece of work over time. You shape the intent and sign it. The Factory maps, scaffolds and composes: one piece is refused, tried again and passes while the rest pass at once. It validates and releases, and you ship it.">
   <svg viewBox="0 0 360 960" role="img" aria-hidden="true">
     <g class="lane-name">
-      <rect x={V.you - 33} y="8" width="66" height="28" rx="14" />
       <User x={V.you - 21} y="15" width="14" height="14" stroke-width="1.6" />
       <text x={V.you - 1} y="26.5">You</text>
-      <rect x={V.factory - 59} y="8" width="118" height="28" rx="14" />
-      <Factory x={V.factory - 47} y="15" width="14" height="14" stroke-width="1.6" />
-      <text x={V.factory - 27} y="26.5">The Factory</text>
+      <Factory x={V.factory - 23} y="15" width="14" height="14" stroke-width="1.6" />
+      <text x={V.factory - 3} y="26.5">HAF</text>
     </g>
     <path class="line quiet" d={`M${V.you} 36 V90`} />
     <path class="line quiet" d={`M${V.factory} 36 V260`} />
@@ -74,13 +83,18 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
     <path class="route-v" d={vRoute} />
     <path class="route" data-route d={vRoute} />
     <path class="route" data-aside d={`M${V.factory} 440 V705`} />
-    <circle class="token" r="4" cx={V.you} cy="110" opacity="0" data-token />
-    <circle class="token" r="4" cx={V.factory} cy="440" opacity="0" data-token-aside />
+    <path class="spark warm" data-spark="route" d={vRoute} />
+    <path class="spark warmer" data-spark="route" d={vRoute} />
+    <path class="spark hot" data-spark="route" d={vRoute} />
+    <path class="spark warm" data-spark="aside" d={`M${V.factory} 440 V705`} />
+    <path class="spark warmer" data-spark="aside" d={`M${V.factory} 440 V705`} />
+    <path class="spark hot" data-spark="aside" d={`M${V.factory} 440 V705`} />
     {vNodes.map((n) => (
-      <g class:list={["node", n.gold && "gold", n.fail && "fail"]} data-node data-at={`${n.x},${n.y}`} data-aside-node={n.aside ? "" : undefined}>
-        <circle class="ring" cx={n.x} cy={n.y} r="17" />
-        <n.icon class="glyph" x={n.x - 7.5} y={n.y - 7.5} width="15" height="15" stroke-width="1.6" />
-        <text class:list={["label", n.strong && "strong"]} x={n.side === "right" ? n.x + 27 : n.x - 27} y={n.y + 4.5} text-anchor={n.side === "right" ? "start" : "end"}>{n.label}</text>
+      <g class:list={["node", n.gold && "gold", n.fail && "fail", n.icon === Send && "ship"]} data-node data-at={`${n.x},${n.y}`} data-aside-node={n.aside ? "" : undefined}>
+        <circle class="ring" cx={n.x} cy={n.y} r="22" />
+        {n.icon === Send && <circle class="arrive" cx={n.x} cy={n.y} r="22" pathLength="1" transform={`rotate(-90 ${n.x} ${n.y})`} />}
+        <g class:list={["act", `m-${motionOf(n.icon)}`]}><n.icon class="glyph" x={n.x - 10 - nudge(n.icon)} y={n.y - 10 + nudge(n.icon)} width="20" height="20" stroke-width="1.6" /></g>
+        <text class:list={["label", n.strong && "strong", n.icon === Send && "ship-label"]} x={n.side === "right" ? n.x + 32 : n.x - 32} y={n.y + 4.5} text-anchor={n.side === "right" ? "start" : "end"}>{n.label}</text>
       </g>
     ))}
   </svg>
@@ -88,24 +102,22 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
 
 <figure class="autonomy hidden lg:block" aria-label="A piece of work over time. You shape the intent with the Factory and sign it. Then the Factory maps, scaffolds and composes: one change is refused, tried again and passes, while the rest pass at once. It validates and releases, and you ship it.">
   <div class="autonomy-scroll">
-    <svg viewBox="0 0 1200 268" role="img" aria-hidden="true">
+    <svg viewBox="0 0 1200 272" role="img" aria-hidden="true">
       <g class="lane-name">
-        <rect x="0" y="56" width="66" height="28" rx="14" />
-        <User x="12" y="63" width="14" height="14" stroke-width="1.6" />
-        <text x="32" y="74.5">You</text>
-        <rect x="0" y="196" width="118" height="28" rx="14" />
-        <Factory x="12" y="203" width="14" height="14" stroke-width="1.6" />
-        <text x="32" y="214.5">The Factory</text>
+        <User x="0" y="62" width="16" height="16" stroke-width="1.6" />
+        <text x="24" y="75">You</text>
+        <Factory x="0" y="202" width="16" height="16" stroke-width="1.6" />
+        <text x="24" y="215">HAF</text>
       </g>
 
-      <path class="line quiet" d="M66 70 H130" />
-      <path class="line quiet" d="M118 210 H340" />
+      <path class="line quiet" d="M64 70 H130" />
+      <path class="line quiet" d="M66 210 H340" />
 
       <path class="line" d="M130 70 H290" />
       <path class="line quiet" d="M300 70 H1090" />
-      <text class="label" x="180" y="40" text-anchor="middle">Intent</text>
-      <text class="label strong" x="270" y="40" text-anchor="middle">Sign</text>
-      <text class="label" x="1120" y="40" text-anchor="middle">Ship</text>
+      <text class="label" x="180" y="34" text-anchor="middle">Intent</text>
+      <text class="label strong" x="270" y="34" text-anchor="middle">Sign</text>
+      <text class="label ship-label" x="1120" y="34" text-anchor="middle">Ship</text>
 
       <path class="line" d="M270 70 C 300 140, 300 210, 340 210" />
       <path class="line" d="M1045 210 C 1085 210, 1080 70, 1120 70" />
@@ -113,26 +125,31 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
       <path class="line" d="M340 210 H1045" />
 
       <path class="line" d="M570 210 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210" />
-      <text class="label" x="651" y="122" text-anchor="middle">Refused</text>
-      <text class="label" x="736" y="122" text-anchor="middle">Tried again</text>
-      <text class="label" x="821" y="122" text-anchor="middle">Passed</text>
+      <text class="label" x="651" y="116" text-anchor="middle">Refused</text>
+      <text class="label" x="736" y="116" text-anchor="middle">Tried again</text>
+      <text class="label" x="821" y="116" text-anchor="middle">Passed</text>
 
-      <text class="label" x="736" y="248" text-anchor="middle">Passed</text>
+      <text class="label" x="736" y="254" text-anchor="middle">Passed</text>
 
       {stages.map(([x, name]) => (
         <g>
-          <text class:list={["label", name === "Release" && "strong"]} x={x} y="248" text-anchor="middle">{name}</text>
+          <text class:list={["label", name === "Release" && "strong"]} x={x} y="254" text-anchor="middle">{name}</text>
         </g>
       ))}
 
       <path class="route" fill="none" stroke="none" data-route d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
       <path class="route" fill="none" stroke="none" data-aside d="M570 210 H900" />
-      <circle class="token" r="4.5" cx="180" cy="70" opacity="0" data-token />
-      <circle class="token" r="4.5" cx="570" cy="210" opacity="0" data-token-aside />
+      <path class="spark warm" data-spark="route" d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
+      <path class="spark warmer" data-spark="route" d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
+      <path class="spark hot" data-spark="route" d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
+      <path class="spark warm" data-spark="aside" d="M570 210 H900" />
+      <path class="spark warmer" data-spark="aside" d="M570 210 H900" />
+      <path class="spark hot" data-spark="aside" d="M570 210 H900" />
       {nodes.map((n) => (
-        <g class:list={["node", n.gold && "gold", n.tone]} data-node data-at={`${n.x},${n.y}`} data-aside-node={n.aside ? "" : undefined}>
-          <circle class="ring" cx={n.x} cy={n.y} r="19.5" />
-          <n.icon class="glyph" x={n.x - 8.5} y={n.y - 8.5} width="17" height="17" stroke-width="1.6" />
+        <g class:list={["node", n.gold && "gold", n.tone, n.icon === Send && "ship"]} data-node data-at={`${n.x},${n.y}`} data-aside-node={n.aside ? "" : undefined}>
+          <circle class="ring" cx={n.x} cy={n.y} r="24" />
+          {n.icon === Send && <circle class="arrive" cx={n.x} cy={n.y} r="24" pathLength="1" transform={`rotate(-90 ${n.x} ${n.y})`} />}
+          <g class:list={["act", `m-${motionOf(n.icon)}`]}><n.icon class="glyph" x={n.x - 11 - nudge(n.icon)} y={n.y - 11 + nudge(n.icon)} width="22" height="22" stroke-width="1.6" /></g>
         </g>
       ))}
     </svg>
@@ -151,16 +168,11 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
     overflow: visible;
     font-family: var(--font-sans);
   }
-  .lane-name rect {
-    fill: var(--color-ivory);
-    stroke: var(--color-rule);
-    stroke-width: 1;
-  }
   .lane-name :global(svg) {
     color: var(--color-graphite);
   }
   .lane-name text {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     fill: var(--color-ink);
   }
@@ -232,22 +244,131 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
   .clocked .line {
     opacity: 0.35;
   }
-  .token {
-    fill: var(--color-accent);
+  /* The trace's head is the line itself, running hot: paper at its tip,
+     cooling into the gold behind it. */
+  .spark {
+    fill: none;
+    stroke-linecap: butt;
     opacity: 0;
     transition: opacity 200ms ease-out;
   }
-  .token.on {
+  .spark.warm {
+    stroke: color-mix(in oklab, var(--color-accent) 70%, var(--paper));
+    stroke-width: 1.75;
+  }
+  .spark.warmer {
+    stroke: color-mix(in oklab, var(--color-accent) 35%, var(--paper));
+    stroke-width: 1.75;
+  }
+  .spark.hot {
+    stroke: var(--paper);
+    stroke-width: 1.75;
+  }
+  .spark.on {
     opacity: 1;
   }
   [data-node] :is(.ring, .glyph) {
     transition: fill 300ms ease-out, stroke 300ms ease-out, color 300ms ease-out;
   }
-  .clocked .node:not(.gold):not(.lit) .ring {
+  /* Unreached, every step is plain: Sign and Release turn gold only as
+     the work reaches them. */
+  .clocked .node:not(.lit) .ring {
     stroke: var(--color-rule);
+    stroke-width: 1;
   }
-  .clocked .node:not(.gold):not(.lit) .glyph {
+  .clocked .node:not(.lit) .glyph {
     color: color-mix(in oklab, var(--color-graphite) 70%, transparent);
+  }
+  /* The work arrives back with you: the ring draws round Ship and the
+     plane makes one short flight. */
+  .arrive {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ship.lit .arrive {
+    stroke-dashoffset: 0;
+  }
+  /* Each icon acts once as the work reaches its step, and again whenever
+     the scroll brings the work back to it. */
+  .act {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .lit .act {
+    --at: 120ms;
+  }
+  .lit .m-write :global(:is(path, line, rect, circle, polyline)),
+  .lit .m-trace :global(:is(path, line, rect, circle, polyline)) {
+    stroke-dasharray: 1;
+    animation: write 650ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--at) + var(--i, 0) * 110ms) both;
+  }
+  .lit .m-stack :global(:is(path, line, rect, circle, polyline)) {
+    animation: set 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--at) + var(--i, 0) * 120ms) both;
+  }
+  .lit .m-slot {
+    animation: slot 560ms cubic-bezier(0.25, 1, 0.5, 1) var(--at) both;
+  }
+  .lit .m-shake {
+    animation: shake 520ms cubic-bezier(0.36, 0, 0.64, 1) var(--at) both;
+  }
+  .lit .m-turn {
+    animation: turn 700ms cubic-bezier(0.65, 0, 0.35, 1) var(--at) both;
+  }
+  .lit .m-swing {
+    transform-origin: 30% 30%;
+    animation: swing 900ms cubic-bezier(0.25, 1, 0.5, 1) var(--at) both;
+  }
+  .lit .m-fly {
+    animation: fly 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--at) + 30ms) both;
+  }
+  @keyframes write {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes set {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+  }
+  /* The piece turns into its place and clicks home. */
+  @keyframes slot {
+    0% { transform: rotate(-24deg); }
+    70% { transform: rotate(3deg); }
+    100% { transform: rotate(0deg); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: none; }
+    20% { transform: translateX(-2.5px); }
+    40% { transform: translateX(2.5px); }
+    60% { transform: translateX(-1.5px); }
+    80% { transform: translateX(1.5px); }
+  }
+  @keyframes turn {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
+  }
+  @keyframes swing {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(-16deg); }
+    55% { transform: rotate(8deg); }
+    80% { transform: rotate(-3deg); }
+    100% { transform: rotate(0deg); }
+  }
+  @keyframes fly {
+    0% { transform: translate(0, 0); opacity: 1; }
+    35% { transform: translate(14px, -14px); opacity: 0; }
+    36% { transform: translate(-10px, 10px); opacity: 0; }
+    100% { transform: translate(0, 0); opacity: 1; }
+  }
+  .ship-label {
+    transition: fill 300ms ease-out;
+  }
+  .shipped .ship-label {
+    fill: var(--color-ink);
+    font-weight: 500;
   }
 </style>
 
@@ -255,13 +376,12 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
   import { SHARE, onceVisible, onScroll, reducedMotion, whileVisible } from "../lib/motion";
 
   /* The scroll is the clock: from the figure's top at SHARE of the screen
-     to its foot at 40%. */
+     to its foot at 60%, so the work reaches Ship with the chart in view. */
   const clockFigure = (fig: HTMLElement) => {
     const svg = fig.querySelector<SVGSVGElement>("svg")!;
     const route = fig.querySelector<SVGPathElement>("[data-route]")!;
     const aside = fig.querySelector<SVGPathElement>("[data-aside]")!;
-    const token = fig.querySelector<SVGCircleElement>("[data-token]")!;
-    const spare = fig.querySelector<SVGCircleElement>("[data-token-aside]")!;
+    const sparks = [...fig.querySelectorAll<SVGPathElement>("[data-spark]")].map((el) => ({ el, aside: el.dataset.spark === "aside", len: el.classList.contains("hot") ? 6 : el.classList.contains("warmer") ? 18 : 44 }));
     const total = route.getTotalLength();
     const asideLength = aside.getTotalLength();
 
@@ -284,12 +404,18 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
       path.style.strokeDasharray = `${l}`;
       path.style.strokeDashoffset = `${l}`;
     }
+    /* The strokes an icon draws or sets, each measured as one and numbered. */
+    for (const g of fig.querySelectorAll<SVGGElement>(".m-write, .m-trace, .m-stack"))
+      g.querySelectorAll<SVGGeometryElement>("path, line, rect, circle, polyline").forEach((el, i) => {
+        if (!g.classList.contains("m-stack")) el.setAttribute("pathLength", "1");
+        if (!g.classList.contains("m-write")) el.style.setProperty("--i", String(i));
+      });
     svg.classList.add("clocked");
 
     const target = () => {
       const r = fig.getBoundingClientRect();
       const from = innerHeight * SHARE;
-      const to = innerHeight * 0.4 - r.height;
+      const to = innerHeight * 0.6 - r.height;
       return Math.min(1, Math.max(0, (from - r.top) / (from - to)));
     };
     let shown = target();
@@ -298,15 +424,14 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
       route.style.strokeDashoffset = `${total - traced}`;
       const sided = Math.min(asideLength, Math.max(0, traced - split));
       aside.style.strokeDashoffset = `${asideLength - sided}`;
-      const head = route.getPointAtLength(traced);
-      token.setAttribute("cx", String(head.x));
-      token.setAttribute("cy", String(head.y));
-      token.classList.toggle("on", p > 0.002 && p < 0.998);
-      const tip = aside.getPointAtLength(sided);
-      spare.setAttribute("cx", String(tip.x));
-      spare.setAttribute("cy", String(tip.y));
-      spare.classList.toggle("on", sided > 0 && sided < asideLength);
-      for (const n of nodes) n.el.classList.toggle("lit", (n.onAside ? split + sided : traced) >= n.at - 1);
+      for (const s of sparks) {
+        const at = s.aside ? sided : traced, of = s.aside ? asideLength : total;
+        s.el.style.strokeDasharray = `${s.len} ${of + s.len}`;
+        s.el.style.strokeDashoffset = `${s.len - at}`;
+        s.el.classList.toggle("on", at > 0.5 && at < of - 0.5);
+      }
+      for (const n of nodes) n.el.classList.toggle("lit", (n.onAside ? split + sided : traced) >= Math.min(n.at, total * 0.995) - 1);
+      svg.classList.toggle("shipped", !!svg.querySelector(".ship.lit"));
     };
     const clock = whileVisible(fig, (seconds) => {
       const goal = target();

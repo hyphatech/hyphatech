@@ -3,7 +3,7 @@
    examples/task-tracker/journal.jsonl by scripts/haf-run.mjs. */
 
 import run from "../content/haf-run.json";
-import released from "../content/haf-screens/released.json";
+import done from "../content/haf-screens/done.json";
 
 const W = 1100;
 const row = 26;
@@ -43,7 +43,7 @@ const took = `${Math.round(run.took / 60)} min`;
 const spent = `$${run.spent.toFixed(2)}`;
 const ticks = [300, 480, 660, 840].filter((t) => t > from);
 const last = run.items.at(-1)!;
-const version = JSON.stringify(released).match(/task-tracker (\d+\.\d+\.\d+)/)![1];
+const version = JSON.stringify(done).match(/task-tracker (\d+\.\d+\.\d+)/)![1];
 const tx = x(last.to!) + 10;
 const ty = yOf(run.items.length - 1);
 

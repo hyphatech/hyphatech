@@ -11,7 +11,7 @@ import Opener from "../components/Opener.astro";
 import Closing from "../components/Closing.astro";
 import Demo from "../components/Demo.astro";
 import Steps from "../components/Steps.astro";
-import Graph from "../components/Graph.astro";
+import OntologyFlow from "../components/OntologyFlow.astro";
 import Compare from "../components/Compare.astro";
 import DecisionCards from "../components/DecisionCards.astro";
 import RunChart from "../components/RunChart.astro";
@@ -39,11 +39,11 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
 
 <Base
   title="Hypha Autonomous Factory · Hypha"
-  description="Hypha Autonomous Factory, the autonomous factory for durable software. You make the decisions, and it does the rest, turning them into a tested release, ready to ship."
+  description="The autonomous factory for durable software. Make the decisions and let Hypha Autonomous Factory do the rest, turning them into a tested release, ready to ship."
   card={hero}
 >
   <Hero slot="band" rail="The autonomous factory" arrive title={hero}>
-    You make the decisions. Hypha Autonomous Factory does the rest, turning them into a tested release, ready to ship.
+    Make the decisions and let Hypha Autonomous Factory do the rest, turning them into a tested release, ready to ship.
     <Fragment slot="actions">
       <a href="#showcase" class="btn-primary"><Icon icon={ArrowDown} />See it at work</a>
       <span class="t-control inline-flex items-center gap-2 self-center px-1 text-graphite"><Icon icon={Clock} />Coming soon</span>
@@ -115,16 +115,14 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
     <Points points={vaults} class={`mt-16 ${row}`} />
   </Section>
 
-  <Section arrive id="ontology" rail="The Ontology" class="overflow-x-clip">
-    <Opener id="ontology-title" title="The Ontology.">
-      The Ontology names every part an application is made of, what each
-      one means and how it relates to the rest, and which component of
-      Hypha Stack already provides it.
-    </Opener>
-    <div class="relative isolate mt-12">
-      <div class="dotted pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 [mask-image:linear-gradient(transparent,#000_15%,#000_85%,transparent)]" aria-hidden="true"></div>
-      <Graph labelledby="ontology-title" />
-    </div>
+  <Section arrive id="ontology" rail="The Ontology" class="k-inflow overflow-x-clip" grain>
+    <OntologyFlow>
+      <Opener id="ontology-title" title="The Ontology.">
+        The Ontology names every part an application is made of, what each
+        one means and how it relates to the rest, and which component of
+        Hypha Stack already provides it.
+      </Opener>
+    </OntologyFlow>
   </Section>
 
   <Section arrive id="harness" rail="A model proposes" class="theme-ember k-mirrored overflow-hidden" grain>

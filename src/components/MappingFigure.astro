@@ -1,0 +1,191 @@
+---
+/* Mapping, as two halves of one card: on the left the Ontology's map,
+   the one "The Ontology" section draws, a window on it as phones show it;
+   on the right the plan computed item by item, no model asked: each the
+   thing it serves, what it is, how it is met and the gates that will hold
+   it. Each lights on the map the concepts it reaches, as a pointer would.
+   The product's own rules reach none. A bar counts the kinds as they
+   come. The plan is the demo's, as hypha-haf's tools/site/demo.ml keeps
+   it: an example. Still and whole under reduced motion. */
+
+import Layers from "@lucide/astro/icons/layers";
+import PenLine from "@lucide/astro/icons/pen-line";
+import OntologyFlow from "./OntologyFlow.astro";
+
+/* The plan in its order, as HAF computes it: the thing an item serves,
+   what it is, how it is met -- by a component of the Stack, or written
+   new, the product's own rules and what the Stack has none of alike -- the
+   gates that will hold it, and the concepts of the Ontology it reaches. */
+type Kind = "provided" | "new";
+const data = "build verify tests";
+const routes = "build tests paths";
+const rule = "build tests paths";
+const plan: { thing: string; text: string; kind: Kind; by: string; gates: string; reaches: string[] }[] = [
+  { thing: "Service", text: "contexts, dune and compose", kind: "provided", by: "Scaffold", gates: "build layout", reaches: ["config", "database", "migration"] },
+  { thing: "Service", text: "API spec and its zod", kind: "provided", by: "Spindle.Openapi", gates: "printed", reaches: ["spec", "client", "shape"] },
+  { thing: "Service", text: "acceptance over HTTP", kind: "provided", by: "Spindle_client", gates: "every example", reaches: ["request", "response"] },
+  { thing: "Service", text: "mail catcher for the proof", kind: "provided", by: "Spindle_client", gates: "build tests", reaches: ["email"] },
+  { thing: "Account", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
+  { thing: "Account", text: "sign-in by email link", kind: "provided", by: "Spindle.Session", gates: routes, reaches: ["session", "request", "email"] },
+  { thing: "Account", text: "identity from the session", kind: "new", by: "new code", gates: "build tests layout", reaches: ["identity", "session"] },
+  { thing: "Account", text: "time zone kept and checked", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Project", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
+  { thing: "Project", text: "make, list, archive", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler", "response"] },
+  { thing: "Project", text: "invitations by email", kind: "provided", by: "Spool", gates: "build verify tests", reaches: ["job", "queue", "email"] },
+  { thing: "Project", text: "owner or member", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Project", text: "leaving hands tasks back", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Project", text: "archived is read-only", kind: "new", by: "new code", gates: "build tests paths", reaches: ["permission", "refusal"] },
+  { thing: "Task", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
+  { thing: "Task", text: "create, list, complete, reopen", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler", "refusal", "response"] },
+  { thing: "Task", text: "open, done, reopened", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Task", text: "due after now", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Task", text: "assignee or owner may act", kind: "new", by: "new code", gates: "build tests paths", reaches: ["permission", "identity", "route"] },
+  { thing: "Task", text: "by assignee, label, overdue", kind: "provided", by: "Rowtype.Query", gates: data, reaches: ["statement", "row"] },
+  { thing: "Comment", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
+  { thing: "Comment", text: "comment and list", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler"] },
+  { thing: "Comment", text: "the assignee and owner told", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Label", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
+  { thing: "Label", text: "kept, and put on a task", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler"] },
+  { thing: "Label", text: "only the owner keeps them", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Reminder", text: "a delay and its job", kind: "provided", by: "Spool", gates: "build verify tests", reaches: ["job", "queue", "schedule"] },
+  { thing: "Reminder", text: "09:00 in their time zone", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Reminder", text: "an email client for the catcher", kind: "new", by: "new code", gates: "build tests layout", reaches: ["notification", "email"] },
+  { thing: "Reminder", text: "a moved task moves it", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Activity", text: "table and statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["statement", "row", "migration"] },
+  { thing: "Activity", text: "every change written to it", kind: "new", by: "new code", gates: "build verify tests", reaches: ["audit", "transaction", "statement"] },
+  { thing: "Activity", text: "the project's feed", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler"] },
+];
+const counts = { provided: 0, new: 0 };
+for (const p of plan) counts[p.kind]++;
+const SHOWN = 7;
+---
+
+<div class="mapping grid overflow-hidden rounded-panel border border-rule lg:grid-cols-2" data-mapping>
+  <div class="mapping-map theme-dark min-w-0 lg:border-r lg:border-rule">
+    <OntologyFlow inset lookups={plan.map((p) => p.reaches)} />
+  </div>
+  <div class="mapping-plan theme-dark k-horizon flex min-w-0 flex-col px-6 py-8 md:p-12">
+    <div class="stream" style={`--rows:${SHOWN}`}>
+      <ol class="track" data-track>
+      {plan.slice(-SHOWN).map((p) => (
+        <li class:list={["item", p.kind]}>
+          <span class="state">{p.kind === "provided" ? <Layers /> : <PenLine />}</span>
+          <span class="thing-name">{p.thing}</span>
+          <span class="what"><span class="text">{p.text}</span><span class="gates">{p.gates}</span></span>
+          <span class="by">{p.by}</span>
+        </li>
+      ))}
+      </ol>
+    </div>
+    <template data-plan>
+      {plan.map((p) => (
+        <li class:list={["item", p.kind]} data-reaches={p.reaches.join(" ")} data-kind={p.kind}>
+          <span class="state">{p.kind === "provided" ? <Layers /> : <PenLine />}</span>
+          <span class="thing-name">{p.thing}</span>
+          <span class="what"><span class="text">{p.text}</span><span class="gates">{p.gates}</span></span>
+          <span class="by">{p.by}</span>
+        </li>
+      ))}
+    </template>
+    <div class="tally pt-8" data-tally>
+      <div class="cells" aria-hidden="true">
+        {plan.map((p) => <span class:list={["cell", p.kind]} data-cell />)}
+      </div>
+      <p class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-graphite">
+        <span><span class="count text-accent tabular-nums" data-count="provided">{counts.provided}</span> from Hypha Stack</span>
+        <span><span class="count text-ink tabular-nums" data-count="new">{counts.new}</span> new code</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* The Ontology's field, still and whole, as tall as the plan beside it. */
+  .mapping-map { position: relative; min-height: 22rem; overflow: hidden; }
+  .mapping-map > :global(*) { width: 100%; }
+  /* The rows stand in a pile held to the window's foot; whatever rises past
+     its top fades under the mask. Its layout is its own. */
+  .stream { --row: 3.25rem; flex: 1; min-height: calc(var(--rows) * var(--row)); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; contain: strict; mask-image: linear-gradient(transparent, #000 18%); }
+  .track { flex-shrink: 0; }
+  .item { height: var(--row); display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--color-rule); font-size: 0.9375rem; }
+  .state { display: inline-flex; width: 1.125rem; height: 1.125rem; flex-shrink: 0; align-items: center; justify-content: center; color: var(--color-graphite); }
+  .provided .state { color: var(--color-accent); }
+  .state :global(svg) { width: 100%; height: 100%; stroke-width: 2; }
+  .thing-name { flex-shrink: 0; font-family: var(--font-mono); font-size: 0.8125rem; padding: 0.125rem 0.5rem; border: 1px solid var(--color-rule); border-radius: 999px; color: var(--color-ink); }
+  .what { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+  .text { color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gates { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--color-graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .by { flex-shrink: 0; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--color-graphite); }
+  .provided .by { color: var(--color-ink); }
+  @media (width < 40rem) { .by { display: none; } }
+  .cells { display: grid; grid-template-columns: repeat(var(--n, 33), 1fr); gap: 2px; height: 0.5rem; }
+  .cell { border-radius: 1px; background: var(--color-rule); transition: background-color 280ms ease-out; }
+  .cell.provided { background: var(--accent-on-night); }
+  .cell.new { background: var(--color-ink); }
+  [data-tally].counting .cell:not(.on) { background: var(--color-rule); }
+  .count { font-size: 1.5rem; line-height: 1; margin-right: 0.25rem; }
+</style>
+
+<script>
+  import { EASE, reducedMotion, onceVisible, whileVisible } from "../lib/motion";
+
+  /* The plan looked up an item at a time, each lighting on the map what it
+     reaches; once all of it is counted it holds, then looks up again. Each
+     item joins the pile's foot and the pile rises one row, in one move. */
+  const EVERY = 1.6;
+  const HOLD = 3;
+  const RISE = 600;
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-mapping]")) {
+    const cells = [...root.querySelectorAll<HTMLElement>("[data-cell]")];
+    root.querySelector<HTMLElement>(".cells")!.style.setProperty("--n", String(cells.length));
+    if (reducedMotion.matches) continue;
+
+    const graph = root.querySelector<HTMLElement>("[data-flow]")!;
+    const track = root.querySelector<HTMLOListElement>("[data-track]")!;
+    const pool = [...root.querySelector<HTMLTemplateElement>("[data-plan]")!.content.children] as HTMLLIElement[];
+    const tally = root.querySelector<HTMLElement>("[data-tally]")!;
+    const counts = ["provided", "new"].map((kind) => ({ kind, el: root.querySelector<HTMLElement>(`[data-count="${kind}"]`)! }));
+    const stream = track.parentElement!;
+    const row = track.firstElementChild!.getBoundingClientRect().height;
+    track.replaceChildren();
+    tally.classList.add("counting");
+
+    const reach = (ids: string[]) => graph.dispatchEvent(new CustomEvent("ontology:focus", { detail: ids }));
+    const count = (n: number) => {
+      cells.forEach((c, i) => c.classList.toggle("on", i < n));
+      for (const { kind, el } of counts) el.textContent = String(cells.slice(0, n).filter((c) => c.classList.contains(kind)).length);
+    };
+    count(0);
+
+    let rise: Animation | null = null;
+    const push = (from: HTMLLIElement) => {
+      rise?.finish();
+      /* As many rows as the window holds, and one above it, rising out under the mask. */
+      const rows = Math.ceil(stream.clientHeight / row);
+      while (track.children.length > rows) track.firstElementChild!.remove();
+      const li = from.cloneNode(true) as HTMLLIElement;
+      track.append(li);
+      rise = track.animate([{ transform: `translateY(${row}px)` }, { transform: "none" }], { duration: RISE, easing: EASE.state });
+      li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RISE, easing: EASE.fade });
+      reach((li.dataset.reaches ?? "").split(" ").filter(Boolean));
+    };
+
+    onceVisible(root, () => {
+      let t = 0;
+      let next = 0.6;
+      let n = 0;
+      whileVisible(root, (dt) => {
+        t += dt;
+        if (t < next) return;
+        if (n === pool.length) {
+          n = 0;
+          count(0);
+        }
+        push(pool[n++]!);
+        count(n);
+        next = t + (n === pool.length ? HOLD : EVERY);
+      });
+    });
+  }
+</script>

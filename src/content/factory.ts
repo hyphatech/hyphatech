@@ -38,6 +38,8 @@ export interface Step {
   claim: string;
   body: string;
   gives: string[];
+  /* Words of the body that lead to the section saying more. */
+  link?: { text: string; href: string };
 }
 
 export const steps: Step[] = [
@@ -50,8 +52,9 @@ export const steps: Step[] = [
   {
     title: "Mapping",
     claim: "Looked up, never improvised.",
-    body: "The signed PRDs are laid over the Ontology, which knows what each requirement means and which of them Hypha Stack covers. Those come from the Stack as they are. Your model writes only what is unique to your product.",
-    gives: ["Proven parts, reused", "New parts, built to fit"],
+    body: "The signed PRDs are laid over the Ontology, which knows what each requirement means and which part of Hypha Stack provides it. Your model builds on proven parts, and invents far less than it would alone.",
+    gives: ["Nothing reinvented", "Deterministic boundaries"],
+    link: { text: "the Ontology", href: "#ontology" },
   },
   {
     title: "Scaffold",

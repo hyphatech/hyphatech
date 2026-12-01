@@ -1,0 +1,619 @@
+---
+/* The Ontology as a river of the decision boards' tiles, side by side on
+   one isometric plane, sliding from right to left without end. Pointing at a tile stops the flow, fades the rest,
+   and draws its relations along the plane to the tiles they reach, each
+   named with how it relates. */
+import * as k from "./iso/iso-kit";
+import type { Point3 } from "./iso/iso-kit";
+import { litSides } from "./iso/lit";
+import "./iso/lit.css";
+import { P as BOARD_P } from "./decisions-geometry";
+import data from "../content/ontology-vault.json";
+import { icons } from "./ontology-icons";
+
+interface Props {
+  /* Mapping's pane: the whole field still and fitted, lit by what another
+     figure looks up, answering no pointer. */
+  inset?: boolean;
+  /* What the pane is lit by, one lookup each: the pane shows only these
+     concepts and those that join them, larger, the field running on. */
+  lookups?: string[][];
+}
+const { inset = false, lookups } = Astro.props;
+const { groups, concepts, relations } = data;
+const degree = new Map<string, number>();
+for (const r of relations) for (const id of [r.from, r.to]) degree.set(id, (degree.get(id) ?? 0) + 1);
+const P = { ...BOARD_P, origin: [0, 0] as [number, number] };
+const iso = (p: Point3) => k.iso(p, P);
+const f = (n: number) => n.toFixed(1);
+/* In Mapping's pane the field is a still grid, every concept once, deep
+   enough to sit whole in the pane. */
+/* A gutter between tiles as wide as the boards' lanes, for a link to run on the floor. */
+const SIZE = 28, TILE_H = 3, STEP = 44;
+/* How much larger than a decision card's board the tiles are drawn. */
+const ZOOM = 1.5;
+
+/* Groups in a line, each beside the group it relates to most: from the
+   most related group, grown at whichever end gains the most relations. */
+const groupOf = new Map(concepts.map((c) => [c.id, c.group]));
+const between = (a: string, b: string) => relations.filter((r) => (groupOf.get(r.from) === a && groupOf.get(r.to) === b) || (groupOf.get(r.from) === b && groupOf.get(r.to) === a)).length;
+const order: string[] = ["http"];
+while (order.length < groups.length) {
+  let best = { g: "", end: 0, n: -1 };
+  for (const g of groups.map((x) => x.id).filter((x) => !order.includes(x)))
+    for (const end of [0, 1]) {
+      const n = between(g, end ? order.at(-1)! : order[0]!);
+      if (n > best.n) best = { g, end, n };
+    }
+  best.end ? order.push(best.g) : order.unshift(best.g);
+}
+const related = (a: string, b: string) => relations.some((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a));
+/* Groups in turn, each in the order its relations reach it from its most related. */
+const flow = order.flatMap((g) => {
+  const cs = concepts.filter((c) => c.group === g).sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0));
+  const seen = [cs[0]!];
+  while (seen.length < cs.length) seen.push(cs.find((c) => !seen.includes(c) && seen.some((s) => related(s.id, c.id))) ?? cs.find((c) => !seen.includes(c))!);
+  return seen;
+});
+/* The old map's names for what the Ontology calls otherwise. */
+const alias: Record<string, string> = { spec: "api-blueprint", client: "zod-schema", shape: "json-shape", handler: "dependency", notification: "email", audit: "log" };
+const neighbours = new Map<string, string[]>();
+for (const r of relations) {
+  neighbours.set(r.from, [...(neighbours.get(r.from) ?? []), r.to]);
+  neighbours.set(r.to, [...(neighbours.get(r.to) ?? []), r.from]);
+}
+/* A lookup joined through the Ontology, as the pane draws it: from its
+   first concept, the shortest chain of relations to the nearest not yet
+   joined, until all are. */
+const chain = (ids: Set<string>, has: (id: string) => boolean) => {
+  const joined = new Set<string>(), edges: [string, string][] = [];
+  const want = [...ids].filter(has);
+  if (want.length) joined.add(want[0]!);
+  while (want.some((x) => !joined.has(x))) {
+    const prev = new Map<string, string | null>([...joined].map((x) => [x, null]));
+    const queue = [...joined];
+    let hit: string | null = null;
+    while (queue.length && !hit) {
+      const x = queue.shift()!;
+      for (const y of neighbours.get(x) ?? []) {
+        if (prev.has(y) || !has(y)) continue;
+        prev.set(y, x);
+        if (ids.has(y)) { hit = y; break; }
+        queue.push(y);
+      }
+    }
+    if (!hit) break;
+    for (let y: string = hit; prev.get(y); y = prev.get(y)!) { edges.push([prev.get(y)!, y]); joined.add(y); }
+  }
+  return { joined, edges };
+};
+const known = new Set(concepts.map((c) => c.id));
+const shown = lookups && new Set(lookups.flatMap((l) => [...chain(new Set(l.map((x) => alias[x] ?? x)), (id) => known.has(id)).joined]));
+const field = shown ? flow.filter((c) => shown.has(c.id)) : flow;
+/* Rows for a field about as tall as it is wide in the pane; seven in the band. */
+const ROWS = inset ? Math.round(Math.sqrt(field.length * 3.6)) : 7;
+/* One continuous field: a band of ROWS across the screen, a screen row
+   i + j and a column i - j, filled column by column. A turn of the band is
+   a whole number of column pairs, every cell filled: the cells left after
+   the last concept carry on with the first, as the flow would anyway. */
+const PAIRS = Math.ceil(field.length / ROWS);
+const PERIOD_D = PAIRS * 2;
+const cells: [number, number][] = [];
+for (let d = 0; d < PERIOD_D; d++) for (let s = 0; s < ROWS; s++) if ((s + d) % 2 === 0) cells.push([(s + d) / 2, (s - d) / 2]);
+/* Each concept placed beside the concepts it relates to: the cells are
+   dealt out so the relations between them are as short as they can be,
+   walked along the plane's two axes, the band's turns joined end to end. */
+const HALF_TURN = PERIOD_D / 2;
+const apart = (a: number, b: number) => {
+  const di = cells[a]![0] - cells[b]![0], dj = cells[a]![1] - cells[b]![1];
+  return Math.min(...(inset ? [0] : [-1, 0, 1]).map((t) => Math.abs(di + t * HALF_TURN) + Math.abs(dj - t * HALF_TURN)));
+};
+const index = new Map(field.map((c, n) => [c.id, n]));
+const ties: [number, number][][] = field.map(() => []);
+for (const r of relations) {
+  const a = index.get(r.from), b = index.get(r.to);
+  if (a === undefined || b === undefined || a === b) continue;
+  ties[a]!.push([b, 1]); ties[b]!.push([a, 1]);
+}
+for (let a = 0; a < field.length; a++)
+  for (let b = 0; b < field.length; b++) if (a !== b && field[a]!.group === field[b]!.group) ties[a]!.push([b, 0.15]);
+const posOf = field.map((_, n) => n);
+const atCell: number[] = cells.map((_, n) => (n < field.length ? n : -1));
+const costOf = (c: number) => ties[c]!.reduce((sum, [o, w]) => sum + w * apart(posOf[c]!, posOf[o]!), 0);
+let seed = 7;
+const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const ROUNDS = 400000;
+for (let n = 0; n < ROUNDS; n++) {
+  const heat = 2 * Math.pow(0.005, n / ROUNDS);
+  const x = Math.floor(rand() * cells.length), y = Math.floor(rand() * cells.length);
+  const a = atCell[x]!, b = atCell[y]!;
+  if (x === y || (a < 0 && b < 0)) continue;
+  const before = (a >= 0 ? costOf(a) : 0) + (b >= 0 ? costOf(b) : 0);
+  if (a >= 0) posOf[a] = y;
+  if (b >= 0) posOf[b] = x;
+  const after = (a >= 0 ? costOf(a) : 0) + (b >= 0 ? costOf(b) : 0);
+  if (after <= before || rand() < Math.exp((before - after) / heat)) [atCell[x], atCell[y]] = [b, a];
+  else { if (a >= 0) posOf[a] = x; if (b >= 0) posOf[b] = y; }
+}
+/* A cell left over on the band takes the concept nearest its neighbours. */
+const filler = (n: number) => field.reduce((best, c, m) => {
+  const near = ties[m]!.reduce((sum, [o, w]) => sum + w * apart(n, posOf[o]!), 0);
+  return near < best.near ? { m, near } : best;
+}, { m: 0, near: Infinity }).m;
+const placed = cells.map((_, n) => ({ n, at: atCell[n]! })).filter((x) => !inset || x.at >= 0);
+const period = iso([(PERIOD_D / 2) * STEP, -(PERIOD_D / 2) * STEP, 0])[0] - iso([0, 0, 0])[0];
+/* The river at one tile size on any screen: drawn wide enough for the widest,
+   in as many turns as that takes, plus one to slide into. */
+const WIDEST = 5120 / ZOOM;
+const COPIES = Math.ceil(WIDEST / period) + 1;
+const tiles = (inset ? [0] : Array.from({ length: COPIES }, (_, n) => n)).flatMap((copy) => placed.map(({ n, at }) => ({
+  c: field[at >= 0 ? at : filler(n)]!,
+  copy,
+  ghost: false,
+  first: copy === 0 && at >= 0,
+  x: (cells[n]![0] + copy * HALF_TURN) * STEP,
+  y: (cells[n]![1] - copy * HALF_TURN) * STEP,
+})));
+/* In Mapping's pane the field carries on past every border of the pane:
+   tiles round the concepts, only the field going on, never looked up. */
+/* Which concept a tile beyond the field shows: scattered, so no run repeats. */
+const scatter = (d: number, s: number) => (((d * 73856093) ^ (s * 19349663)) >>> 0) % concepts.length;
+if (!inset)
+  for (let d = 0; d < PERIOD_D * COPIES + 4; d++)
+    for (const s of [-6, -5, -4, -3, -2, -1, ROWS, ROWS + 1, ROWS + 2, ROWS + 3, ROWS + 4, ROWS + 5]) {
+      if ((s + d) % 2 !== 0) continue;
+      const m = d % PERIOD_D;
+      tiles.push({ c: concepts[scatter(m, s)]!, copy: Math.floor(d / PERIOD_D), ghost: true, first: false, x: ((s + d) / 2) * STEP, y: ((s - d) / 2) * STEP });
+    }
+if (inset) {
+  const taken = new Set(tiles.map((t) => `${t.x},${t.y}`));
+  for (let d = -16; d < PERIOD_D + 16; d++)
+    for (let s = -14; s < ROWS + 14; s++) {
+      if ((s + d) % 2 !== 0) continue;
+      const x = ((s + d) / 2) * STEP, y = ((s - d) / 2) * STEP;
+      if (taken.has(`${x},${y}`)) continue;
+      tiles.push({ c: concepts[scatter(d, s)]!, copy: 0, ghost: true, first: false, x, y });
+    }
+}
+
+/* Every tile is one drawing moved along the plane, and every concept's icon
+   one drawing: both are drawn once on the page, for the river and Mapping's
+   pane alike, and each tile only says where it lies. */
+const plan = { x: -SIZE / 2, y: -SIZE / 2, w: SIZE, d: SIZE, r: 2.5 };
+const slab = k.slabOf(plan, 0, TILE_H, P, 4, 0);
+const faces = litSides(k.ringOf(plan, 8), 0, TILE_H, P);
+const flat = k.planOutline(plan, 0.3, P, 4);
+const sc = (SIZE * 0.62) / 24 / Math.SQRT2;
+const iconAt = (top: number) => {
+  const [ox, oy] = iso([0, 0, top]), [ax, ay] = iso([sc, -sc, top]), [bx, by] = iso([sc, sc, top]);
+  return `matrix(${f(ax - ox)} ${f(ay - oy)} ${f(bx - ox)} ${f(by - oy)} ${f(ox)} ${f(oy)}) translate(-12 -12)`;
+};
+const iconOn = { raised: iconAt(TILE_H), flat: iconAt(0.3) };
+/* Painted on the drawing itself, since a tile's copy of it takes no rule
+   of the page's styles: a tile's state reaches it only as what it inherits. */
+const paint = {
+  glow: "fill:var(--accent-on-night);opacity:var(--tile-glow,0);transition:opacity 300ms ease-out",
+  side: "fill:color-mix(in oklab,#000 25%,var(--color-ivory))",
+  face: "--c:color-mix(in oklab,var(--ln-part-light) var(--t),var(--ln-part-dark));fill:var(--c);stroke:var(--c);stroke-width:0.5;stroke-linejoin:round",
+  edge: "fill:none;stroke:var(--tile-edge,color-mix(in oklab,#000 45%,transparent));stroke-width:var(--tile-edge-w,0.8);stroke-linejoin:round",
+  crease: "fill:none;stroke:var(--ln-crease);stroke-width:0.8;stroke-linecap:round;stroke-linejoin:round",
+  painted: "fill:color-mix(in oklab,var(--color-ink) 3%,transparent);stroke:var(--tile-edge,color-mix(in oklab,var(--color-graphite) 70%,transparent));stroke-width:var(--tile-edge-w,0.8);stroke-dasharray:2.5 2",
+};
+const page = Astro.locals as { ontologyDrawn?: boolean };
+const draws = !page.ontologyDrawn;
+page.ontologyDrawn = true;
+
+const drawn = [...tiles]
+  .sort((a, b) => k.depthOf([a.x, a.y, 0], P) - k.depthOf([b.x, b.y, 0], P))
+  .map((t) => {
+    const [x, y] = iso([t.x, t.y, 0]);
+    return { ...t, raised: t.c.by === "provided", at: `translate(${f(x)} ${f(y)})` };
+  });
+/* The frame is drawn round the concepts themselves, not the field round them. */
+const ys = drawn.filter((d) => !d.ghost).map((d) => iso([d.x, d.y, 0])[1]), xs0 = drawn.filter((d) => !d.ghost).map((d) => iso([d.x, d.y, 0])[0]);
+/* Room round the band so no tile, glow or trace is cut by its frame. */
+const X0 = Math.min(...xs0) - (inset ? 90 : 60), Y0 = Math.min(...ys) - (inset ? 80 : 64), H = Math.max(...ys) - Math.min(...ys) + (inset ? 160 : 128);
+/* Mapping's pane shows one full turn of the band, so every tile is always
+   in view somewhere as it slides. */
+const W = inset ? Math.max(...xs0) - Math.min(...xs0) + 180 : WIDEST;
+/* The relations' marching dashes repaint whatever they are drawn in on
+   every frame, so they are drawn over the tiles in a sheet of their own. */
+const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? undefined : `height:${(H * ZOOM).toFixed(0)}px`, preserveAspectRatio: inset ? "xMidYMid slice" : "xMinYMid slice" };
+const name = (g: string) => groups.find((x) => x.id === g)!.name;
+---
+
+{/* The shared drawing in a sheet whose state never changes: a style
+    recomputed on what a <use> draws rebuilds every tile that draws it. */}
+{draws && (
+  <svg class="lit-night" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <linearGradient id="fl-tile" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ln-part-lit)" /><stop offset="1" style="stop-color:var(--ln-part-far)" /></linearGradient>
+      <filter id="fl-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
+      <g id="fl-raised">
+        <path d={slab.top} filter="url(#fl-glow)" style={paint.glow} />
+        <path d={slab.fill} style={paint.side} />
+        {faces.map((s) => <path d={s.d} style={`--t:${s.t}%;${paint.face}`} />)}
+        <path d={slab.top} fill="url(#fl-tile)" />
+        <path d={slab.outline} style={paint.edge} />
+        <path d={slab.crease} style={paint.crease} />
+      </g>
+      <path id="fl-flat" d={flat} style={paint.painted} />
+      {concepts.map((c) => {
+        const I = icons[c.id]!;
+        return <g id={`fl-icon-${c.id}`}><I size={24} stroke-width={2} overflow="visible" /></g>;
+      })}
+    </defs>
+  </svg>
+)}
+<div class:list={["flow lit-night relative", inset ? "inset" : "river"]} data-flow data-inset={inset || undefined} inert={inset || undefined} data-p={JSON.stringify(P)} data-step={STEP} data-size={SIZE} data-relations={JSON.stringify(relations)} data-about={inset ? undefined : JSON.stringify(Object.fromEntries(concepts.map((c) => [c.id, { name: c.name, is: c.is, by: c.by === "provided" ? c.module ?? c.library : c.by === "missing" ? `built in the application, until ${c.belongs} provides it` : "the product's own" }])))} style={`--period:${period.toFixed(1)}px;--band:${(H * ZOOM).toFixed(0)}px`}>
+  {!inset && <slot />}
+  <div class="field">
+  <svg class:list={["dg block w-full", { "h-full": inset }]} {...frame} {...(inset ? { "aria-hidden": "true" } : { role: "group", tabindex: 0, "aria-label": "The Ontology: every concept, and how each relates to the rest. Arrow keys move between them." })}>
+    <g transform={`translate(${-X0} ${-Y0})`}>
+      <g class="slide">
+        {
+          drawn.map((t) => (
+            <g class:list={["tile", t.c.by]} transform={t.at} data-tile={t.c.id} data-group={t.c.group} data-copy={t.copy} data-ghost={t.ghost || undefined} data-x={t.x} data-y={t.y} {...(t.first && !inset ? { role: "img", "aria-label": `${t.c.name}: ${t.c.is}` } : {})}>
+              <use href={t.raised ? "#fl-raised" : "#fl-flat"} />
+              <g class="icon" transform={t.raised ? iconOn.raised : iconOn.flat}><use href={`#fl-icon-${t.c.id}`} /></g>
+            </g>
+          ))
+        }
+      </g>
+    </g>
+  </svg>
+  <svg class:list={["dg trace block w-full", { "h-full": inset }]} {...frame} aria-hidden="true">
+    <g transform={`translate(${-X0} ${-Y0})`}><g class="slide"><g class="links"></g></g></g>
+  </svg>
+  </div>
+  {!inset && (
+    <div class="card k-panel pointer-events-none" data-card hidden aria-hidden="true">
+      <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><span class="glyph" data-glyph></span><span data-r="name"></span></span></p>
+      <div class="k-panel-well">
+        <p class="k-panel-row" data-r="is"></p>
+        <p class="k-panel-row by" data-r="by"></p>
+      </div>
+    </div>
+  )}
+</div>
+
+<style>
+  .dg { overflow: visible; font-family: var(--font-sans); }
+  .slide { animation: slide 150s linear infinite; }
+  .flow:not(.inset)[data-focus]:not([data-auto]) .slide { animation-play-state: paused; }
+  @keyframes slide { to { transform: translateX(calc(var(--period) * -1)); } }
+  @media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
+  /* The pane is a window on the field: every concept inside it, the
+     field running on past its borders and fading out at them. */
+  .inset {
+    position: absolute; inset: 0; overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 3rem, #000 calc(100% - 3rem), transparent), linear-gradient(transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+    mask-composite: intersect;
+  }
+  .inset .field { position: relative; height: 100%; }
+  .trace { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+  .inset .dg { overflow: hidden; }
+  .inset .slide { animation: none; }
+  .inset[data-focus] .dg .tile[data-lit="1"] { opacity: 0.6; }
+
+  /* The tiles as Board.astro draws them, painted where they are drawn. */
+  .dg .icon { color: color-mix(in oklab, var(--color-ink) 85%, transparent); }
+  .dg .tile:not(.provided) .icon { color: var(--color-graphite); }
+  .dg .tile { cursor: default; transition: opacity 300ms var(--ease-glide); }
+  /* Held by the keyboard, the river marks its tile in gold as a pointer would, never a box round the river. */
+  .river .dg:focus-visible { outline: none; }
+
+  /* Pointed at: the rest fades, the related stay, the one pointed at in gold. */
+  /* Only what is pointed at fades the rest; the river's own tour leaves it whole. */
+  [data-focus]:not([data-auto]) .dg .tile:not([data-lit]) { opacity: 0.12; }
+  [data-focus]:not([data-auto]) .dg .tile[data-kin]:not([data-lit]) { opacity: 0.42; }
+  .dg .tile[data-lit="0"] { --tile-glow: 0.35; --tile-edge: var(--accent-on-night); --tile-edge-w: 1; }
+  .dg .tile[data-lit="0"] .icon { color: var(--accent-on-night); }
+  .dg .links :global(path) { fill: none; stroke: color-mix(in oklab, var(--color-ink) 70%, transparent); stroke-width: 1; stroke-dasharray: 2.5 3; stroke-linejoin: round; animation: dg-flow 1.4s linear infinite; }
+  @keyframes dg-flow { to { stroke-dashoffset: -11; } }
+
+  /* A river across the whole screen under the opener, its rows running on
+     above and below and fading out there; what is pointed at is read
+     under it, on the page's text line, in a space kept for it. */
+  .river .field {
+    position: relative; overflow: hidden; height: var(--band); margin-top: 3rem; margin-bottom: -1.5rem;
+    width: 100vw; margin-inline-start: calc(50% - 50vw);
+    mask-image: linear-gradient(transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  }
+  .river .field svg { position: absolute; inset-block: 0; left: 0; width: 100%; }
+  /* What a tile is, on a card beside it, moving with it. */
+  .card { position: absolute; z-index: 2; top: 0; left: 0; width: 15rem; transition: opacity 200ms var(--ease-glide); }
+  .card[hidden] { display: none; }
+  .card .glyph :global(svg) { display: block; width: 1rem; height: 1rem; }
+  .card .k-panel-row { padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.25rem; }
+  .card .k-panel-head { padding: 0.375rem 0.75rem; }
+  .card .by { font-size: 0.75rem; line-height: 1rem; color: var(--color-graphite); }
+  .card .by { font-family: var(--font-mono); }
+</style>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  for (const root of document.querySelectorAll<HTMLElement>("[data-flow]")) {
+    const P: { origin: [number, number]; scale: number; azimuth: number; elevation: number } = JSON.parse(root.dataset.p!);
+    const relations: { from: string; to: string; label: string }[] = JSON.parse(root.dataset.relations!);
+    const tiles = [...root.querySelectorAll<SVGGElement>("[data-tile]")];
+    const about: Record<string, { name: string; is: string; by: string }> = JSON.parse(root.dataset.about ?? "{}");
+    const card = root.querySelector<HTMLElement>("[data-card]");
+    const say = (k: string, v: string) => (root.querySelector<HTMLElement>(`[data-r="${k}"]`)!.textContent = v.charAt(0).toUpperCase() + v.slice(1));
+    const links = root.querySelector<SVGGElement>(".links")!;
+    /* The plane's projection, as iso-kit's. */
+    const a = (P.azimuth * Math.PI) / 180, e = (P.elevation * Math.PI) / 180, K = P.scale * Math.sqrt(1.6);
+    const iso = (x: number, y: number, z: number) => [P.origin[0] + (x * Math.sin(a) - y * Math.cos(a)) * K, P.origin[1] + ((x * Math.cos(a) + y * Math.sin(a)) * Math.sin(e) - z * Math.cos(e)) * K];
+    const at = (t: SVGGElement) => [Number(t.dataset.x), Number(t.dataset.y)];
+    /* A connection along the plane's two axes, through the gutters between
+       tiles and never across one: the shortest such path, found on a grid of
+       half steps where every tile's middle is a wall, with a turn costing a
+       little and a gutter another connection already took costing more, so
+       connections keep apart. It stays within the band. */
+    /* As the boards draw them: on the floor down the middle of the gutters,
+       stopping just short of each tile. */
+    const UNIT = Number(root.dataset.step) / 2, HALF = Number(root.dataset.size) / 2 + 3, TURN = 4, RIM = 0.5;
+    const rowsOf = (u: number, v: number) => (u + v) / 2;
+    const walls = new Set(tiles.map((t) => `${Number(t.dataset.x) / UNIT},${Number(t.dataset.y) / UNIT}`));
+    const real = tiles.filter((t) => t.dataset.ghost === undefined);
+    const rows = Math.max(...real.map((t) => rowsOf(Number(t.dataset.x) / UNIT, Number(t.dataset.y) / UNIT)));
+    /* And within the field's own columns: a column is (u - v) / 2. */
+    const colsOf = (u: number, v: number) => (u - v) / 2;
+    const cols = real.map((t) => colsOf(Number(t.dataset.x) / UNIT, Number(t.dataset.y) / UNIT));
+    const [c0, c1] = [Math.min(...cols), Math.max(...cols)];
+    let taken = new Map<string, number>();
+    const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const search = (a: [number, number], b: [number, number]) => {
+      const pad = 4;
+      const [u0, u1] = [Math.min(a[0], b[0]) - pad, Math.max(a[0], b[0]) + pad], [v0, v1] = [Math.min(a[1], b[1]) - pad, Math.max(a[1], b[1]) + pad];
+      type S = { u: number; v: number; d: number; g: number; f: number; prev: S | null };
+      const open: S[] = [], best = new Map<string, number>();
+      const h = (u: number, v: number) => Math.abs(u - b[0]) + Math.abs(v - b[1]);
+      /* Among equally short paths, the one that keeps nearest the line
+         between the two tiles: a tight staircase, not a wide swing. */
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const off = (u: number, v: number) => Math.abs((u - a[0]) * (b[1] - a[1]) - (v - a[1]) * (b[0] - a[0])) / len;
+      for (let d = 0; d < 4; d++) open.push({ u: a[0], v: a[1], d, g: 0, f: h(a[0], a[1]), prev: null });
+      while (open.length) {
+        let i = 0;
+        for (let j = 1; j < open.length; j++) if (open[j]!.f < open[i]!.f) i = j;
+        const s = open.splice(i, 1)[0]!;
+        if (s.u === b[0] && s.v === b[1]) {
+          const out: [number, number][] = [];
+          for (let n: S | null = s; n; n = n.prev) out.unshift([n.u, n.v]);
+          return out;
+        }
+        for (let d = 0; d < 4; d++) {
+          const [du, dv] = DIRS[d]!;
+          if (s.prev && du === -DIRS[s.d]![0] && dv === -DIRS[s.d]![1]) continue;
+          const u = s.u + du, v = s.v + dv, k = `${u},${v}`;
+          if (u < u0 || u > u1 || v < v0 || v > v1) continue;
+          const r = rowsOf(u, v);
+          if (r < -0.5 || r > rows + 0.5) continue;
+          const c = colsOf(u, v);
+          if (c < c0 - 0.5 || c > c1 + 0.5) continue;
+          if (walls.has(k) && !(u === b[0] && v === b[1])) continue;
+          const g = s.g + 1 + (s.prev && d !== s.d ? 0.05 : 0) + off(u, v) * 0.08 + (taken.get(k) ?? 0) * 1.5;
+          const kd = `${k},${d}`;
+          if ((best.get(kd) ?? Infinity) <= g) continue;
+          best.set(kd, g);
+          open.push({ u, v, d, g, f: g + h(u, v), prev: s });
+        }
+      }
+      return [a, b];
+    };
+    const route = (a: SVGGElement, b: SVGGElement) => {
+      const A: [number, number] = [Number(a.dataset.x) / UNIT, Number(a.dataset.y) / UNIT];
+      const B: [number, number] = [Number(b.dataset.x) / UNIT, Number(b.dataset.y) / UNIT];
+      const cells = search(A, B);
+      for (const c of cells.slice(1, -1)) taken.set(`${c[0]},${c[1]}`, (taken.get(`${c[0]},${c[1]}`) ?? 0) + 1);
+      /* Corners only, in plan units; the ends drawn in to the tiles' edges. */
+      const pts = cells.filter((c, i) => {
+        if (i === 0 || i === cells.length - 1) return true;
+        const p = cells[i - 1]!, n = cells[i + 1]!;
+        return !((p[0] === c[0] && c[0] === n[0]) || (p[1] === c[1] && c[1] === n[1]));
+      }).map(([u, v]) => [u * UNIT, v * UNIT] as [number, number]);
+      const step = (p: [number, number], q: [number, number], by: number): [number, number] => {
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        return [p[0] + ((q[0] - p[0]) / d) * Math.min(by, d / 2), p[1] + ((q[1] - p[1]) / d) * Math.min(by, d / 2)];
+      };
+      pts[0] = step(pts[0]!, pts[1]!, HALF);
+      pts[pts.length - 1] = step(pts.at(-1)!, pts.at(-2)!, HALF);
+      const pt = (p: [number, number]) => iso(p[0], p[1], RIM).map((v) => v!.toFixed(1)).join(" ");
+      let d = `M${pt(pts[0]!)}`;
+      for (let i = 1; i < pts.length - 1; i++) d += `L${pt(step(pts[i]!, pts[i - 1]!, TURN))}Q${pt(pts[i]!)} ${pt(step(pts[i]!, pts[i + 1]!, TURN))}`;
+      d += `L${pt(pts.at(-1)!)}`;
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      links.append(path);
+    };
+    const line = route;
+    if (root.dataset.inset !== undefined) {
+      const tileOf = new Map(tiles.filter((t) => t.dataset.ghost === undefined).map((t) => [t.dataset.tile!, t]));
+      const neighbours = new Map<string, string[]>();
+      for (const r of relations) {
+        neighbours.set(r.from, [...(neighbours.get(r.from) ?? []), r.to]);
+        neighbours.set(r.to, [...(neighbours.get(r.to) ?? []), r.from]);
+      }
+      /* As the frontmatter's chain, over the concepts in the pane. */
+      const chain = (ids: Set<string>, has: (id: string) => boolean) => {
+        const joined = new Set<string>(), edges: [string, string][] = [];
+        const want = [...ids].filter(has);
+        if (want.length) joined.add(want[0]!);
+        while (want.some((x) => !joined.has(x))) {
+          const prev = new Map<string, string | null>([...joined].map((x) => [x, null]));
+          const queue = [...joined];
+          let hit: string | null = null;
+          while (queue.length && !hit) {
+            const x = queue.shift()!;
+            for (const y of neighbours.get(x) ?? []) {
+              if (prev.has(y) || !has(y)) continue;
+              prev.set(y, x);
+              if (ids.has(y)) { hit = y; break; }
+              queue.push(y);
+            }
+          }
+          if (!hit) break;
+          for (let y: string = hit; prev.get(y); y = prev.get(y)!) { edges.push([prev.get(y)!, y]); joined.add(y); }
+        }
+        return { joined, edges };
+      };
+      /* The old map's names for what the Ontology calls otherwise. */
+      const alias: Record<string, string> = { spec: "api-blueprint", client: "zod-schema", shape: "json-shape", handler: "dependency", notification: "email", audit: "log" };
+      root.addEventListener("ontology:focus", (e) => {
+        const ids = new Set((e as CustomEvent<string[]>).detail.map((x) => alias[x] ?? x));
+        root.toggleAttribute("data-focus", ids.size > 0);
+        links.replaceChildren();
+        taken = new Map();
+        const { joined, edges } = chain(ids, (id) => tileOf.has(id));
+        const via = new Set([...joined].filter((x) => !ids.has(x)));
+        for (const t of tiles) {
+          const id = t.dataset.tile!;
+          t.dataset.ghost === undefined && ids.has(id) ? t.setAttribute("data-lit", "0") : t.dataset.ghost === undefined && via.has(id) ? t.setAttribute("data-lit", "1") : t.removeAttribute("data-lit");
+        }
+        for (const [x, y] of edges) line(tileOf.get(x)!, tileOf.get(y)!);
+      });
+      continue;
+    }
+
+    const window_ = root.querySelector<HTMLElement>(".field")!;
+    const clear = (u: SVGGElement) => {
+      const w = window_.getBoundingClientRect(), r = u.getBoundingClientRect();
+      return r.left > w.left && r.right < w.right && r.top > w.top + 48 && r.bottom < w.bottom - 48;
+    };
+    /* The card beside its tile, on whichever side has room, following it as the river moves. */
+    let shown: SVGGElement | null = null, side = -1;
+    const place = () => {
+      if (!shown || !card) return;
+      const f = root.getBoundingClientRect(), r = shown.getBoundingClientRect(), gap = 16;
+      const cw = card.offsetWidth, ch = card.offsetHeight;
+      const river = window_.getBoundingClientRect(), top = river.top - f.top, bottom = river.bottom - f.top;
+      const midX = r.left - f.left + r.width / 2 - cw / 2, midY = r.top - f.top + r.height / 2 - ch / 2;
+      const spots: [number, number][] = [
+        [r.right - f.left + gap, midY],
+        [r.left - f.left - gap - cw, midY],
+        [midX, r.top - f.top - gap - ch],
+        [midX, r.bottom - f.top + gap],
+      ];
+      /* The side whose card covers the fewest of the tiles it lights, and stays whole. */
+      const lit = real.filter((u) => u.hasAttribute("data-lit") && u !== shown).map((u) => u.getBoundingClientRect());
+      const covers = ([x, y]: [number, number]) => x < gap || x + cw > f.width - gap || y < top || y + ch > bottom ? Infinity
+        : lit.filter((q) => q.right - f.left > x && q.left - f.left < x + cw && q.bottom - f.top > y && q.top - f.top < y + ch).length;
+      if (side < 0) side = spots.reduce((best, p, i) => (covers(p) < covers(spots[best]!) ? i : best), 0);
+      const [x, y] = spots[side]!;
+      card.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      requestAnimationFrame(place);
+    };
+    const focus = (t: SVGGElement | null, auto = false) => {
+      root.toggleAttribute("data-focus", !!t);
+      root.toggleAttribute("data-auto", !!t && auto);
+      for (const o of tiles) {
+        o.removeAttribute("data-lit");
+        o.toggleAttribute("data-kin", !!t && o.dataset.ghost === undefined && o.dataset.group === t.dataset.group && o.dataset.copy === t.dataset.copy);
+      }
+      links.replaceChildren();
+      taken = new Map();
+      /* The card only for what is pointed at, never for the river's own tour. */
+      if (card) card.hidden = !t || auto;
+      if (card && t && !auto) {
+        const glyph = document.querySelector(`#fl-icon-${t.dataset.tile} svg`)?.cloneNode(true) as SVGElement | undefined;
+        if (glyph) { glyph.removeAttribute("width"); glyph.removeAttribute("height"); root.querySelector("[data-glyph]")!.replaceChildren(glyph); }
+      }
+      const was = shown;
+      shown = t;
+      side = -1;
+      if (!t) return;
+      const id = t.dataset.tile!;
+      t.setAttribute("data-lit", "0");
+      const [x0, y0] = at(t);
+      for (const r of relations) {
+        const other = r.from === id ? r.to : r.to === id ? r.from : null;
+        if (!other) continue;
+        /* Drawn to the nearer copy in clear view, never into the window's faded edges. */
+        const copies = real.filter((u) => u.dataset.tile === other && clear(u));
+        if (!copies.length) continue;
+        const o = copies.reduce((p, q) => (Math.hypot(at(q)[0]! - x0, at(q)[1]! - y0) < Math.hypot(at(p)[0]! - x0, at(p)[1]! - y0) ? q : p));
+        o.setAttribute("data-lit", "1");
+        route(t, o);
+      }
+      const c = about[id]!;
+      say("name", c.name);
+      say("is", c.is);
+      say("by", c.by);
+      if (!was) requestAnimationFrame(place);
+    };
+    /* At rest the river shows a concept of its own every few seconds, near
+       its middle; pointing at a tile takes over, and leaving hands it back. */
+    let user = false, seen = false;
+    const degree = (id: string) => relations.filter((r) => r.from === id || r.to === id).length;
+    const tour = () => {
+      if (user || !seen) return;
+      const w = window_.getBoundingClientRect();
+      const pick = real.filter((u) => {
+        const r = u.getBoundingClientRect();
+        return degree(u.dataset.tile!) >= 3 && r.left > w.left + w.width * 0.25 && r.right < w.left + w.width * 0.6 && clear(u) && u !== shown;
+      });
+      if (pick.length) focus(pick[Math.floor(Math.random() * pick.length)]!, true);
+    };
+    setInterval(tour, 4200);
+    new IntersectionObserver(([e]) => {
+      seen = !!e?.isIntersecting;
+      if (seen && !user && !shown) tour();
+      if (!seen && !user) focus(null);
+    }, { threshold: 0.4 }).observe(window_);
+    /* One stop for the keyboard: the river holds still, the arrows walk
+       its tiles in view, and the one walked to is what a reader hears. */
+    const field = window_.querySelector<SVGSVGElement>("svg.dg:not(.trace)")!;
+    let held: SVGGElement | null = null, named = 0;
+    const mid = (u: SVGGElement) => { const r = u.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] as const; };
+    const hold = (t: SVGGElement | null) => {
+      if (held && held !== t && held.dataset.copy !== "0") { held.removeAttribute("role"); held.removeAttribute("aria-label"); }
+      held = t;
+      focus(t);
+      if (!t) return field.removeAttribute("aria-activedescendant");
+      t.id ||= `fl-held-${++named}`;
+      if (!t.hasAttribute("aria-label")) {
+        const c = about[t.dataset.tile!]!;
+        t.setAttribute("role", "img");
+        t.setAttribute("aria-label", `${c.name}: ${c.is}`);
+      }
+      field.setAttribute("aria-activedescendant", t.id);
+    };
+    const nearest = (to: readonly [number, number], fits: (dx: number, dy: number) => number) => {
+      let best: SVGGElement | null = null, score = Infinity;
+      for (const u of real) {
+        if (u === held || !clear(u)) continue;
+        const [x, y] = mid(u), d = fits(x - to[0], y - to[1]);
+        if (d < score) { score = d; best = u; }
+      }
+      return best;
+    };
+    const ways: Record<string, (dx: number, dy: number) => number> = {
+      ArrowRight: (dx, dy) => (dx > 8 ? dx + 2 * Math.abs(dy) : Infinity),
+      ArrowLeft: (dx, dy) => (dx < -8 ? -dx + 2 * Math.abs(dy) : Infinity),
+      ArrowDown: (dx, dy) => (dy > 8 ? dy + 2 * Math.abs(dx) : Infinity),
+      ArrowUp: (dx, dy) => (dy < -8 ? -dy + 2 * Math.abs(dx) : Infinity),
+    };
+    field.addEventListener("focus", () => {
+      user = true;
+      const w = window_.getBoundingClientRect();
+      hold(nearest([w.left + w.width / 2, w.top + w.height / 2], (dx, dy) => Math.hypot(dx, dy)));
+    });
+    field.addEventListener("blur", () => { user = false; hold(null); });
+    field.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") return field.blur();
+      const way = ways[e.key];
+      if (!way || !held) return;
+      e.preventDefault();
+      const next = nearest(mid(held), way);
+      if (next) hold(next);
+    });
+    for (const t of real) {
+      t.addEventListener("pointerenter", () => { user = true; focus(t); });
+      t.addEventListener("pointerleave", () => {
+        user = document.activeElement === field;
+        focus(user ? held : null);
+      });
+    }
+  }
+</script>

@@ -21,7 +21,7 @@ const first = Astro.props.chapters ? 0 : 1;
 const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
 ---
 
-<figure class="demo" aria-label={label} data-first={first} style={`--cols:${frame("i-projects").cols};--rows:${frame("i-projects").rows}`}>
+<figure class="demo" aria-label={label} data-first={first} style={`--cols:${frame("projects").cols};--rows:${frame("projects").rows}`}>
   <noscript><style is:inline>.demo .term { opacity: 1; }</style></noscript>
   <div class="window overflow-hidden">
     <div class="stage relative overflow-hidden bg-[#1a150f]">
@@ -130,6 +130,13 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
     top: calc(50% - var(--t) / 2);
     border-top-width: var(--t);
   }
+  .term :global(.bx-heavy) { --t: max(2px, 0.16em); }
+  .term :global(.bx-hl::before) {
+    left: 0;
+    right: 50%;
+    top: calc(50% - var(--t) / 2);
+    border-top-width: var(--t);
+  }
   .term :global(.bx-l::after) { left: 50%; }
   .term :global(.bx-r::after) { right: 50%; }
   .term :global(.bx-v::before),
@@ -178,6 +185,7 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
   .term :global(.glyph-block-2) { background: linear-gradient(transparent 50%, currentColor 50%); }
   .term :global(.glyph-block-3) { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
   .term :global(.glyph-block-4) { background: linear-gradient(90deg, transparent 50%, currentColor 50%); }
+  .term :global(.glyph-eighth) { background: linear-gradient(transparent calc(100% - var(--fill)), currentColor calc(100% - var(--fill))); }
   /* Flex centres a glyph wider than its cell too; text-align would let it hang off the right. */
   .term :global(.cell) {
     display: inline-flex;

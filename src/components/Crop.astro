@@ -75,14 +75,15 @@ const tall = /^[┃█▀▄▌▐]$/;
 const blocks = "█▀▄▌▐";
 /* The glyphs HAF Mono lacks (the pause, the pencil, the spinner), each
    held to one cell so a fallback face never moves its row. */
-const lacking = /^[⏸⏵✎⠋⠙⠹]$/u;
+const lacking = /^[⏸⏵⏺✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏•▁▂▃▅▆▇]$/u;
 /* HAF's frames drawn as strokes that meet cell to cell, where font glyphs
    would overlap at their joins. */
 const strokes: Record<string, string> = { "│": "v", "╭": "tl", "╮": "tr", "╰": "bl", "╯": "br", "├": "l", "┤": "r", "┼": "x" };
-const box = (part: string) => (part[0] === "─" ? "h" : strokes[part]);
+/* The heavy stroke of a meter, which HAF Mono lacks, and its half end. */
+const box = (part: string) => (part[0] === "─" ? "h" : part[0] === "━" ? "h bx-heavy" : part === "╸" ? "hl bx-heavy" : strokes[part]);
 const cells = (t: string) =>
   t
-    .split(/(─+|[│┃╭╮╰╯├┤┼█▀▄▌▐⏸⏵✎⠋⠙⠹])/u)
+    .split(/(─+|━+|[╸│┃╭╮╰╯├┤┼█▀▄▌▐▁▂▃▅▆▇⏸⏵⏺✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏•])/u)
     .filter((part) => part !== "")
     .map((part) => ({ part, box: box(part), tall: tall.test(part), cell: lacking.test(part), block: part.length === 1 && blocks.includes(part) }));
 const style = ([, fg, bg]: Run) => `${fg ? `color:${fg};` : ""}${bg && bg !== "#1c1e20" ? `background:${bg};` : ""}`;
@@ -99,7 +100,7 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${fg};` : ""}${bg && bg !== "#
         <p>
           {runs.map((run) => (
             <span style={style(run)} class:list={[run[3] && "b"]}>
-              {cells(run[0]).map(({ part, box, tall, cell, block }) => (box ? <span class={`bx bx-${box}`} style={box === "h" ? `width:${part.length}ch` : undefined} /> : block ? <span class:list={["glyph-block", `glyph-block-${blocks.indexOf(part)}`]} /> : tall || cell ? <span class:list={[tall && "tall", cell && "cell"]}>{part}</span> : part))}
+              {cells(run[0]).map(({ part, box, tall, cell, block }) => (box ? <span class={`bx bx-${box}`} style={box.startsWith("h") && box !== "hl bx-heavy" ? `width:${part.length}ch` : undefined} /> : block ? <span class:list={["glyph-block", `glyph-block-${blocks.indexOf(part)}`]} /> : tall || cell ? <span class:list={[tall && "tall", cell && "cell"]}>{part}</span> : part))}
             </span>
           ))}
         </p>
@@ -165,6 +166,13 @@ const style = ([, fg, bg]: Run) => `${fg ? `color:${fg};` : ""}${bg && bg !== "#
   .crop-term :global(.bx-x::after) {
     left: 0;
     right: 0;
+    top: calc(50% - var(--t) / 2);
+    border-top-width: var(--t);
+  }
+  .crop-term :global(.bx-heavy) { --t: max(2px, 0.16em); }
+  .crop-term :global(.bx-hl::before) {
+    left: 0;
+    right: 50%;
     top: calc(50% - var(--t) / 2);
     border-top-width: var(--t);
   }

@@ -21,10 +21,12 @@ export const toned = (lines: Lines): Lines =>
 
 /* Box strokes and blocks are drawn so they join cell to cell; glyphs HAF
    Mono lacks are held to one cell so a fallback face never shifts a row. */
-const split = /(─+|[│┃╭╮╰╯├┤┼█▀▄▌▐⏸⏵✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏•])/u;
+const split = /(─+|━+|[╸│┃╭╮╰╯├┤┼█▀▄▌▐▁▂▃▅▆▇⏸⏵⏺✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏•])/u;
 const tall = /^[┃█▀▄▌▐]$/;
 const blocks = "█▀▄▌▐";
-const lacking = /^[⏸⏵✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/u;
+/* A sparkline's eighths, ▁ to ▇, each filled from the cell's foot. */
+const eighths = "▁▂▃▄▅▆▇";
+const lacking = /^[⏸⏵⏺✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/u;
 const turn = /^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/u;
 const strokes: Record<string, string> = { "│": "v", "╭": "tl", "╮": "tr", "╰": "bl", "╯": "br", "├": "l", "┤": "r", "┼": "x" };
 
@@ -32,7 +34,11 @@ const escape = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 
 const cell = (part: string) => {
   if (part[0] === "─") return `<span class="bx bx-h" style="width:${part.length}ch"></span>`;
+  /* The heavy stroke of a meter, which HAF Mono lacks, and its half end. */
+  if (part[0] === "━") return `<span class="bx bx-h bx-heavy" style="width:${part.length}ch"></span>`;
+  if (part === "╸") return `<span class="bx bx-hl bx-heavy"></span>`;
   if (strokes[part]) return `<span class="bx bx-${strokes[part]}"></span>`;
+  if (part.length === 1 && eighths.includes(part) && part !== "▄") return `<span class="glyph-block glyph-eighth" style="--fill:${(eighths.indexOf(part) + 1) * 12.5}%"></span>`;
   if (part.length === 1 && blocks.includes(part)) return `<span class="glyph-block glyph-block-${blocks.indexOf(part)}"></span>`;
   if (part === "•") return `<span class="dot">•</span>`;
   const kinds = [tall.test(part) && "tall", lacking.test(part) && "cell", turn.test(part) && "spin"].filter(Boolean);
