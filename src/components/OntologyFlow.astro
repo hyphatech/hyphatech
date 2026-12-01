@@ -245,12 +245,12 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
     </defs>
   </svg>
 )}
-<div class:list={["flow lit-night relative", inset ? "inset" : "river"]} data-flow data-inset={inset || undefined} inert={inset || undefined} data-p={JSON.stringify(P)} data-step={STEP} data-size={SIZE} data-relations={JSON.stringify(relations)} data-about={inset ? undefined : JSON.stringify(Object.fromEntries(concepts.map((c) => [c.id, { name: c.name, is: c.is, by: c.by === "provided" ? c.module ?? c.library : c.by === "missing" ? `built in the application, until ${c.belongs} provides it` : "the product's own" }])))} style={`--period:${period.toFixed(1)}px;--band:${(H * ZOOM).toFixed(0)}px`}>
+<div class:list={["flow lit-night relative", inset ? "inset" : "river"]} data-flow data-inset={inset || undefined} inert={inset || undefined} data-p={JSON.stringify(P)} data-step={STEP} data-size={SIZE} data-relations={JSON.stringify(relations)} data-about={inset ? undefined : JSON.stringify(Object.fromEntries(concepts.map((c) => [c.id, { name: c.name, is: c.is, by: c.by === "provided" ? c.module ?? c.library : c.by === "missing" ? `built in the application, until ${c.belongs} provides it` : "the product's own" }])))} style={`--period:${(period * ZOOM).toFixed(1)}px;--wide:${(W * ZOOM).toFixed(0)}px;--band:${(H * ZOOM).toFixed(0)}px`}>
   {!inset && <slot />}
   <div class="field">
+  <div class="slide">
   <svg class:list={["dg block w-full", { "h-full": inset }]} {...frame} {...(inset ? { "aria-hidden": "true" } : { role: "group", tabindex: 0, "aria-label": "The Ontology: every concept, and how each relates to the rest. Arrow keys move between them." })}>
     <g transform={`translate(${-X0} ${-Y0})`}>
-      <g class="slide">
         {
           drawn.map((t) => (
             <g class:list={["tile", t.c.by]} transform={t.at} data-tile={t.c.id} data-group={t.c.group} data-copy={t.copy} data-ghost={t.ghost || undefined} data-x={t.x} data-y={t.y} {...(t.first && !inset ? { role: "img", "aria-label": `${t.c.name}: ${t.c.is}` } : {})}>
@@ -259,12 +259,12 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
             </g>
           ))
         }
-      </g>
     </g>
   </svg>
   <svg class:list={["dg trace block w-full", { "h-full": inset }]} {...frame} aria-hidden="true">
-    <g transform={`translate(${-X0} ${-Y0})`}><g class="slide"><g class="links"></g></g></g>
+    <g transform={`translate(${-X0} ${-Y0})`}><g class="links"></g></g>
   </svg>
+  </div>
   </div>
   {!inset && (
     <div class="card k-panel pointer-events-none" data-card hidden aria-hidden="true">
@@ -279,7 +279,9 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
 
 <style>
   .dg { overflow: visible; font-family: var(--font-sans); }
-  .slide { animation: slide 150s linear infinite; }
+  /* The river slides as one layer the compositor moves, never redrawn on the way. */
+  .slide { position: relative; }
+  .river .slide { position: absolute; inset-block: 0; left: 0; width: var(--wide); will-change: transform; animation: slide 150s linear infinite; }
   .flow:not(.inset)[data-focus]:not([data-auto]) .slide { animation-play-state: paused; }
   @keyframes slide { to { transform: translateX(calc(var(--period) * -1)); } }
   @media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
@@ -290,10 +292,9 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
     mask-image: linear-gradient(90deg, transparent, #000 3rem, #000 calc(100% - 3rem), transparent), linear-gradient(transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
     mask-composite: intersect;
   }
-  .inset .field { position: relative; height: 100%; }
+  .inset .field, .inset .slide { position: relative; height: 100%; }
   .trace { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
   .inset .dg { overflow: hidden; }
-  .inset .slide { animation: none; }
   .inset[data-focus] .dg .tile[data-lit="1"] { opacity: 0.6; }
 
   /* The tiles as Board.astro draws them, painted where they are drawn. */
@@ -594,12 +595,29 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
       ArrowDown: (dx, dy) => (dy > 8 ? dy + 2 * Math.abs(dx) : Infinity),
       ArrowUp: (dx, dy) => (dy < -8 ? -dy + 2 * Math.abs(dx) : Infinity),
     };
+    /* A tap or click holds the tile it lands on: the focus it brings must not pick another. */
+    let pressed = false;
+    const tileAt = (e: Event) => real.find((u) => u.contains(e.target as Node)) ?? null;
+    field.addEventListener("pointerdown", () => { pressed = true; });
+    field.addEventListener("pointercancel", () => { pressed = false; });
+    field.addEventListener("click", (e) => {
+      pressed = true;
+      const t = tileAt(e);
+      if (!t || t === held) field.blur();
+      else {
+        user = true;
+        if (document.activeElement !== field) field.focus({ preventScroll: true });
+        hold(t);
+      }
+      pressed = false;
+    });
     field.addEventListener("focus", () => {
       user = true;
+      if (pressed) return;
       const w = window_.getBoundingClientRect();
       hold(nearest([w.left + w.width / 2, w.top + w.height / 2], (dx, dy) => Math.hypot(dx, dy)));
     });
-    field.addEventListener("blur", () => { user = false; hold(null); });
+    field.addEventListener("blur", () => { pressed = false; user = false; hold(null); });
     field.addEventListener("keydown", (e) => {
       if (e.key === "Escape") return field.blur();
       const way = ways[e.key];
@@ -609,8 +627,10 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
       if (next) hold(next);
     });
     for (const t of real) {
-      t.addEventListener("pointerenter", () => { user = true; focus(t); });
-      t.addEventListener("pointerleave", () => {
+      /* Hover is the mouse's alone: a touch's enter and leave come with its tap. */
+      t.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { user = true; focus(t); } });
+      t.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "mouse") return;
         user = document.activeElement === field;
         focus(user ? held : null);
       });
