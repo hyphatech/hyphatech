@@ -19,30 +19,32 @@ const tone = (c: string | null) => (c ? (warm[c] ?? c) : null);
 export const toned = (lines: Lines): Lines =>
   lines.map((line) => line.map(([text, fg, bg, bold]) => [text, tone(fg), bg === "#1c1e20" ? null : tone(bg), bold]));
 
+/* HAF's spinner, a frame for each of its beats. */
+export const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+
 /* Box strokes and blocks are drawn so they join cell to cell; glyphs HAF
    Mono lacks are held to one cell so a fallback face never shifts a row. */
-const split = /(─+|━+|[╸│┃╭╮╰╯├┤┼█▀▄▌▐▁▂▃▅▆▇⏸⏵⏺✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏•])/u;
-const tall = /^[┃█▀▄▌▐]$/;
+const split = new RegExp(`(─+|━+|[╸│┃╭╮╰╯├┤┼█▀▄▌▐▁▂▃▅▆▇⏸⏵⏺✎•${SPINNER}])`, "u");
 const blocks = "█▀▄▌▐";
 /* A sparkline's eighths, ▁ to ▇, each filled from the cell's foot. */
 const eighths = "▁▂▃▄▅▆▇";
-const lacking = /^[⏸⏵⏺✎⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/u;
-const turn = /^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/u;
 const strokes: Record<string, string> = { "│": "v", "╭": "tl", "╮": "tr", "╰": "bl", "╯": "br", "├": "l", "┤": "r", "┼": "x" };
 
 const escape = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const cell = (part: string) => {
   if (part[0] === "─") return `<span class="bx bx-h" style="width:${part.length}ch"></span>`;
-  /* The heavy stroke of a meter, which HAF Mono lacks, and its half end. */
+  /* The heavy stroke of a meter and its half end, drawn as the box lines are. */
   if (part[0] === "━") return `<span class="bx bx-h bx-heavy" style="width:${part.length}ch"></span>`;
   if (part === "╸") return `<span class="bx bx-hl bx-heavy"></span>`;
   if (strokes[part]) return `<span class="bx bx-${strokes[part]}"></span>`;
-  if (part.length === 1 && eighths.includes(part) && part !== "▄") return `<span class="glyph-block glyph-eighth" style="--fill:${(eighths.indexOf(part) + 1) * 12.5}%"></span>`;
-  if (part.length === 1 && blocks.includes(part)) return `<span class="glyph-block glyph-block-${blocks.indexOf(part)}"></span>`;
+  if (part.length !== 1) return escape(part);
+  if (blocks.includes(part)) return `<span class="glyph-block glyph-block-${blocks.indexOf(part)}"></span>`;
+  if (eighths.includes(part)) return `<span class="glyph-block glyph-eighth" style="--fill:${(eighths.indexOf(part) + 1) * 12.5}%"></span>`;
+  if (part === "┃") return `<span class="tall">┃</span>`;
   if (part === "•") return `<span class="dot">•</span>`;
-  const kinds = [tall.test(part) && "tall", lacking.test(part) && "cell", turn.test(part) && "spin"].filter(Boolean);
-  return kinds.length ? `<span class="${kinds.join(" ")}">${part}</span>` : escape(part);
+  if (SPINNER.includes(part)) return `<span class="spin">${part}</span>`;
+  return escape(part);
 };
 
 export const frameHtml = (lines: Lines) =>
@@ -59,9 +61,13 @@ export const frameHtml = (lines: Lines) =>
     )
     .join("");
 
-let screens: Promise<Record<string, Lines>> | undefined;
-export const loadScreens = () =>
-  (screens ??= fetch("/haf/screens.json").then((r) => {
-    if (!r.ok) throw new Error(`HAF's screens: ${r.status}`);
-    return r.json();
-  }));
+/* A chapter's frames, fetched once however many demos play it. */
+const fetched = new Map<string, Promise<Record<string, Lines>>>();
+export const loadChapter = (src: string) => {
+  if (!fetched.has(src))
+    fetched.set(src, fetch(src).then((r) => {
+      if (!r.ok) throw new Error(`HAF's screens: ${r.status}`);
+      return r.json();
+    }));
+  return fetched.get(src)!;
+};

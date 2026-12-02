@@ -52,9 +52,9 @@ const itemOf = (it: (typeof run.items)[number]) =>
   JSON.stringify({ name: nameOf(it), checks: checksOf(it.checks!), refused: it.refused.map((r) => ({ gate: gate(r.checks), why: why(r.why) })), when: `${clock(it.from!)} · ${Math.max(1, Math.round((it.to! - it.from!) / 60))} min` });
 ---
 
-<figure class="run" aria-label={`The demo's run after it was signed: ${run.items.length} items built one after another, ${run.refused.length} of them refused by a gate once and mended with nobody asked, the tests growing to 24 of 24, then released at ${clock(run.took)} for ${"$" + run.spent.toFixed(2)}.`}>
+<figure class="run" aria-label={`The demo's run after it was signed: ${run.items.length} items built one after another, ${run.refused.length} of them refused by a gate once and mended with nobody asked, the tests growing to 24 of 24, then released at ${clock(run.took)} for ${spent}.`}>
   <div class="relative" data-run>
-    <svg viewBox={`0 0 ${W} ${H}`} class="wide" role="img" aria-hidden="true">
+    <svg viewBox={`0 0 ${W} ${H}`} class="wide" aria-hidden="true">
       {ticks.map((t) => (
         <g>
           <line class="grid" x1={x(t)} x2={x(t)} y1={T - 6} y2={H - B + 6} />

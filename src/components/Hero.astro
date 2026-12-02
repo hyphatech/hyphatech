@@ -3,12 +3,10 @@ import { buildSync } from "esbuild";
 
 interface Props {
   title: [string, string];
-  /* `after` runs wider than the page. */
-  wide?: boolean;
   rail?: string;
   arrive?: boolean;
 }
-const { title, wide = false, rail, arrive = false } = Astro.props;
+const { title, rail, arrive = false } = Astro.props;
 const after = Astro.slots.has("after");
 /* The lede slides in as soon as it is read, inlined: a page's own scripts
    wait for the whole page, which on a heavy one comes long after the lede shows. */
@@ -34,7 +32,7 @@ const words = arrive
   </div>
   {
     after && (
-      <div class:list={["relative mx-auto px-4 pb-12 sm:px-6 md:pb-16", wide ? "mt-12 max-w-wide" : "mt-12 max-w-page"]}>
+      <div class="relative mx-auto mt-12 max-w-page px-4 pb-12 sm:px-6 md:pb-16">
         <slot name="after" />
       </div>
     )

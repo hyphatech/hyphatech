@@ -8,58 +8,82 @@
    come. The plan is the demo's, as hypha-haf's tools/site/demo.ml keeps
    it: an example. Still and whole under reduced motion. */
 
+import type { AstroComponent } from "@lucide/astro";
 import Layers from "@lucide/astro/icons/layers";
 import PenLine from "@lucide/astro/icons/pen-line";
 import OntologyFlow from "./OntologyFlow.astro";
+import IdCard from "@lucide/astro/icons/id-card";
+import Earth from "@lucide/astro/icons/earth";
+import Users from "@lucide/astro/icons/users";
+import HandHelping from "@lucide/astro/icons/hand-helping";
+import ArchiveX from "@lucide/astro/icons/archive-x";
+import ListRestart from "@lucide/astro/icons/list-restart";
+import CalendarClock from "@lucide/astro/icons/calendar-clock";
+import UserCheck from "@lucide/astro/icons/user-check";
+import BellRing from "@lucide/astro/icons/bell-ring";
+import Tags from "@lucide/astro/icons/tags";
+import AlarmClock from "@lucide/astro/icons/alarm-clock";
+import MailPlus from "@lucide/astro/icons/mail-plus";
+import CalendarSync from "@lucide/astro/icons/calendar-sync";
+import NotebookPen from "@lucide/astro/icons/notebook-pen";
 
 /* The plan in its order, as HAF computes it: the thing an item serves,
    what it is, how it is met -- by a component of the Stack, or written
    new, the product's own rules and what the Stack has none of alike -- the
    gates that will hold it, and the concepts of the Ontology it reaches. */
-type Kind = "provided" | "new";
-const data = "build verify tests";
-const routes = "build tests paths";
-const rule = "build tests paths";
-const plan: { thing: string; text: string; kind: Kind; by: string; gates: string; reaches: string[] }[] = [
+const plan: { thing: string; text: string; kind: "provided" | "new"; by: string; icon?: AstroComponent; gates: string; reaches: string[] }[] = [
   { thing: "Service", text: "contexts, dune and compose", kind: "provided", by: "Scaffold", gates: "build layout", reaches: ["config", "database", "migration"] },
-  { thing: "Service", text: "API spec and its zod", kind: "provided", by: "Spindle.Openapi", gates: "printed", reaches: ["spec", "client", "shape"] },
+  { thing: "Service", text: "API spec and its zod", kind: "provided", by: "Spindle.Openapi", gates: "printed", reaches: ["api-blueprint", "zod-schema", "json-shape"] },
   { thing: "Service", text: "acceptance over HTTP", kind: "provided", by: "Spindle_client", gates: "every example", reaches: ["request", "response"] },
   { thing: "Service", text: "mail catcher for the proof", kind: "provided", by: "Spindle_client", gates: "build tests", reaches: ["email"] },
-  { thing: "Account", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
-  { thing: "Account", text: "sign-in by email link", kind: "provided", by: "Spindle.Session", gates: routes, reaches: ["session", "request", "email"] },
-  { thing: "Account", text: "identity from the session", kind: "new", by: "new code", gates: "build tests layout", reaches: ["identity", "session"] },
-  { thing: "Account", text: "time zone kept and checked", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Project", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
-  { thing: "Project", text: "make, list, archive", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler", "response"] },
+  { thing: "Account", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: "build verify tests", reaches: ["json-shape", "statement", "row", "migration"] },
+  { thing: "Account", text: "sign-in by email link", kind: "provided", by: "Spindle.Session", gates: "build tests paths", reaches: ["session", "request", "email"] },
+  { thing: "Account", text: "identity from the session", kind: "new", by: "new code", icon: IdCard, gates: "build tests layout", reaches: ["identity", "session"] },
+  { thing: "Account", text: "time zone kept and checked", kind: "new", by: "new code", icon: Earth, gates: "build tests paths", reaches: [] },
+  { thing: "Project", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: "build verify tests", reaches: ["json-shape", "statement", "row", "migration"] },
+  { thing: "Project", text: "make, list, archive", kind: "provided", by: "Spindle.Route", gates: "build tests paths", reaches: ["route", "dependency", "response"] },
   { thing: "Project", text: "invitations by email", kind: "provided", by: "Spool", gates: "build verify tests", reaches: ["job", "queue", "email"] },
-  { thing: "Project", text: "owner or member", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Project", text: "leaving hands tasks back", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Project", text: "archived is read-only", kind: "new", by: "new code", gates: "build tests paths", reaches: ["permission", "refusal"] },
-  { thing: "Task", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
-  { thing: "Task", text: "create, list, complete, reopen", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler", "refusal", "response"] },
-  { thing: "Task", text: "open, done, reopened", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Task", text: "due after now", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Task", text: "assignee or owner may act", kind: "new", by: "new code", gates: "build tests paths", reaches: ["permission", "identity", "route"] },
-  { thing: "Task", text: "by assignee, label, overdue", kind: "provided", by: "Rowtype.Query", gates: data, reaches: ["statement", "row"] },
-  { thing: "Comment", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
-  { thing: "Comment", text: "comment and list", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler"] },
-  { thing: "Comment", text: "the assignee and owner told", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Label", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["shape", "statement", "row", "migration"] },
-  { thing: "Label", text: "kept, and put on a task", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler"] },
-  { thing: "Label", text: "only the owner keeps them", kind: "new", by: "new code", gates: rule, reaches: [] },
+  { thing: "Project", text: "owner or member", kind: "new", by: "new code", icon: Users, gates: "build tests paths", reaches: [] },
+  { thing: "Project", text: "leaving hands tasks back", kind: "new", by: "new code", icon: HandHelping, gates: "build tests paths", reaches: [] },
+  { thing: "Project", text: "archived is read-only", kind: "new", by: "new code", icon: ArchiveX, gates: "build tests paths", reaches: ["permission", "refusal"] },
+  { thing: "Task", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: "build verify tests", reaches: ["json-shape", "statement", "row", "migration"] },
+  { thing: "Task", text: "create, list, complete, reopen", kind: "provided", by: "Spindle.Route", gates: "build tests paths", reaches: ["route", "dependency", "refusal", "response"] },
+  { thing: "Task", text: "open, done, reopened", kind: "new", by: "new code", icon: ListRestart, gates: "build tests paths", reaches: [] },
+  { thing: "Task", text: "due after now", kind: "new", by: "new code", icon: CalendarClock, gates: "build tests paths", reaches: [] },
+  { thing: "Task", text: "assignee or owner may act", kind: "new", by: "new code", icon: UserCheck, gates: "build tests paths", reaches: ["permission", "identity", "route"] },
+  { thing: "Task", text: "by assignee, label, overdue", kind: "provided", by: "Rowtype.Query", gates: "build verify tests", reaches: ["statement", "row"] },
+  { thing: "Comment", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: "build verify tests", reaches: ["json-shape", "statement", "row", "migration"] },
+  { thing: "Comment", text: "comment and list", kind: "provided", by: "Spindle.Route", gates: "build tests paths", reaches: ["route", "dependency"] },
+  { thing: "Comment", text: "the assignee and owner told", kind: "new", by: "new code", icon: BellRing, gates: "build tests paths", reaches: [] },
+  { thing: "Label", text: "shape, table, statements", kind: "provided", by: "Rowtype", gates: "build verify tests", reaches: ["json-shape", "statement", "row", "migration"] },
+  { thing: "Label", text: "kept, and put on a task", kind: "provided", by: "Spindle.Route", gates: "build tests paths", reaches: ["route", "dependency"] },
+  { thing: "Label", text: "only the owner keeps them", kind: "new", by: "new code", icon: Tags, gates: "build tests paths", reaches: [] },
   { thing: "Reminder", text: "a delay and its job", kind: "provided", by: "Spool", gates: "build verify tests", reaches: ["job", "queue", "schedule"] },
-  { thing: "Reminder", text: "09:00 in their time zone", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Reminder", text: "an email client for the catcher", kind: "new", by: "new code", gates: "build tests layout", reaches: ["notification", "email"] },
-  { thing: "Reminder", text: "a moved task moves it", kind: "new", by: "new code", gates: rule, reaches: [] },
-  { thing: "Activity", text: "table and statements", kind: "provided", by: "Rowtype", gates: data, reaches: ["statement", "row", "migration"] },
-  { thing: "Activity", text: "every change written to it", kind: "new", by: "new code", gates: "build verify tests", reaches: ["audit", "transaction", "statement"] },
-  { thing: "Activity", text: "the project's feed", kind: "provided", by: "Spindle.Route", gates: routes, reaches: ["route", "handler"] },
+  { thing: "Reminder", text: "09:00 in their time zone", kind: "new", by: "new code", icon: AlarmClock, gates: "build tests paths", reaches: [] },
+  { thing: "Reminder", text: "an email client for the catcher", kind: "new", by: "new code", icon: MailPlus, gates: "build tests layout", reaches: ["email"] },
+  { thing: "Reminder", text: "a moved task moves it", kind: "new", by: "new code", icon: CalendarSync, gates: "build tests paths", reaches: [] },
+  { thing: "Activity", text: "table and statements", kind: "provided", by: "Rowtype", gates: "build verify tests", reaches: ["statement", "row", "migration"] },
+  { thing: "Activity", text: "every change written to it", kind: "new", by: "new code", icon: NotebookPen, gates: "build verify tests", reaches: ["log", "transaction", "statement"] },
+  { thing: "Activity", text: "the project's feed", kind: "provided", by: "Spindle.Route", gates: "build tests paths", reaches: ["route", "dependency"] },
 ];
+/* New code's icon, drawn on the tile it is written into on the map. */
+const mark = (n: number) => (plan[n]!.icon ? `fl-written-${n}` : undefined);
+/* Where a thing lives on the map: the concepts it reaches, each weighed by
+   how few other things reach it too. */
+const users = new Map<string, Set<string>>();
+for (const p of plan) for (const r of p.reaches) users.set(r, (users.get(r) ?? new Set()).add(p.thing));
+const home = (thing: string) =>
+  [...new Set(plan.filter((p) => p.thing === thing).flatMap((p) => p.reaches))].map((r) => `${r}:${(1 / users.get(r)!.size).toFixed(2)}`).join(" ");
 const counts = { provided: 0, new: 0 };
 for (const p of plan) counts[p.kind]++;
 const SHOWN = 7;
 ---
 
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    {plan.map(({ icon: I }, n) => I && <g id={mark(n)}><I size={24} stroke-width={2} overflow="visible" /></g>)}
+  </defs>
+</svg>
 <div class="mapping grid overflow-hidden rounded-panel border border-rule lg:grid-cols-2" data-mapping>
   <div class="mapping-map theme-dark min-w-0 lg:border-r lg:border-rule">
     <OntologyFlow inset lookups={plan.map((p) => p.reaches)} />
@@ -78,8 +102,8 @@ const SHOWN = 7;
       </ol>
     </div>
     <template data-plan>
-      {plan.map((p) => (
-        <li class:list={["item", p.kind]} data-reaches={p.reaches.join(" ")} data-kind={p.kind}>
+      {plan.map((p, n) => (
+        <li class:list={["item", p.kind]} data-reaches={p.reaches.join(" ")} data-mark={mark(n)} data-home={p.kind === "new" ? home(p.thing) : undefined}>
           <span class="state">{p.kind === "provided" ? <Layers /> : <PenLine />}</span>
           <span class="thing-name">{p.thing}</span>
           <span class="what"><span class="text">{p.text}</span><span class="gates">{p.gates}</span></span>
@@ -88,7 +112,7 @@ const SHOWN = 7;
       ))}
     </template>
     <div class="tally pt-8" data-tally>
-      <div class="cells" aria-hidden="true">
+      <div class="cells" style={`--n:${plan.length}`} aria-hidden="true">
         {plan.map((p) => <span class:list={["cell", p.kind]} data-cell />)}
       </div>
       <p class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-graphite">
@@ -102,24 +126,28 @@ const SHOWN = 7;
 <style>
   /* The Ontology's field, still and whole, as tall as the plan beside it. */
   .mapping-map { position: relative; min-height: 22rem; overflow: hidden; }
+  @media (width < 64rem) { .mapping-map { min-height: 18rem; } }
   .mapping-map > :global(*) { width: 100%; }
   /* The rows stand in a pile held to the window's foot; whatever rises past
      its top fades under the mask. Its layout is its own. */
-  .stream { --row: 3.25rem; flex: 1; min-height: calc(var(--rows) * var(--row)); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; contain: strict; mask-image: linear-gradient(transparent, #000 18%); }
+  .stream { --row: 3.25rem; flex: 1; min-height: calc(var(--rows) * var(--row)); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; contain: strict; mask-image: linear-gradient(transparent, #000 18%); border-bottom: 1px solid var(--color-rule); }
+  /* Stacked under the map on a phone, the pile is short enough to sit with it on one screen. */
+  @media (width < 64rem) { .stream { min-height: calc(4 * var(--row)); } }
   .track { flex-shrink: 0; }
-  .item { height: var(--row); display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--color-rule); font-size: 0.9375rem; }
+  .item { height: var(--row); display: flex; align-items: center; gap: 0.75rem; border-top: 1px solid var(--color-rule); font-size: var(--text-sm); }
+  .item:first-child { border-top-color: transparent; }
   .state { display: inline-flex; width: 1.125rem; height: 1.125rem; flex-shrink: 0; align-items: center; justify-content: center; color: var(--color-graphite); }
   .provided .state { color: var(--color-accent); }
   .state :global(svg) { width: 100%; height: 100%; stroke-width: 2; }
-  .thing-name { flex-shrink: 0; font-family: var(--font-mono); font-size: 0.8125rem; padding: 0.125rem 0.5rem; border: 1px solid var(--color-rule); border-radius: 999px; color: var(--color-ink); }
+  .thing-name { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-xs); padding: 0.125rem 0.5rem; border: 1px solid var(--color-rule); border-radius: 999px; color: var(--color-ink); }
   .what { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
   .text { color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gates { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--color-graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .by { flex-shrink: 0; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--color-graphite); }
+  .gates { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .by { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-graphite); }
   .provided .by { color: var(--color-ink); }
   @media (width < 40rem) { .by { display: none; } }
-  .cells { display: grid; grid-template-columns: repeat(var(--n, 33), 1fr); gap: 2px; height: 0.5rem; }
-  .cell { border-radius: 1px; background: var(--color-rule); transition: background-color 280ms ease-out; }
+  .cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; height: 0.5rem; }
+  .cell { border-radius: 1px; background: var(--color-rule); transition: background-color 300ms var(--ease-state); }
   .cell.provided { background: var(--accent-on-night); }
   .cell.new { background: var(--color-ink); }
   [data-tally].counting .cell:not(.on) { background: var(--color-rule); }
@@ -137,9 +165,8 @@ const SHOWN = 7;
   const RISE = 600;
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-mapping]")) {
-    const cells = [...root.querySelectorAll<HTMLElement>("[data-cell]")];
-    root.querySelector<HTMLElement>(".cells")!.style.setProperty("--n", String(cells.length));
     if (reducedMotion.matches) continue;
+    const cells = [...root.querySelectorAll<HTMLElement>("[data-cell]")];
 
     const graph = root.querySelector<HTMLElement>("[data-flow]")!;
     const track = root.querySelector<HTMLOListElement>("[data-track]")!;
@@ -148,10 +175,10 @@ const SHOWN = 7;
     const counts = ["provided", "new"].map((kind) => ({ kind, el: root.querySelector<HTMLElement>(`[data-count="${kind}"]`)! }));
     const stream = track.parentElement!;
     const row = track.firstElementChild!.getBoundingClientRect().height;
-    track.replaceChildren();
     tally.classList.add("counting");
 
-    const reach = (ids: string[]) => graph.dispatchEvent(new CustomEvent("ontology:focus", { detail: ids }));
+    const reach = (reaches: string[], written: string | null, near: [string, number][]) => graph.dispatchEvent(new CustomEvent("ontology:focus", { detail: { reaches, written, near } }));
+
     const count = (n: number) => {
       cells.forEach((c, i) => c.classList.toggle("on", i < n));
       for (const { kind, el } of counts) el.textContent = String(cells.slice(0, n).filter((c) => c.classList.contains(kind)).length);
@@ -168,7 +195,8 @@ const SHOWN = 7;
       track.append(li);
       rise = track.animate([{ transform: `translateY(${row}px)` }, { transform: "none" }], { duration: RISE, easing: EASE.state });
       li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RISE, easing: EASE.fade });
-      reach((li.dataset.reaches ?? "").split(" ").filter(Boolean));
+      const home = (li.dataset.home ?? "").split(" ").filter(Boolean).map((h) => h.split(":")).map(([id, w]) => [id!, Number(w)] as [string, number]);
+      reach((li.dataset.reaches ?? "").split(" ").filter(Boolean), li.dataset.mark ?? null, home);
     };
 
     onceVisible(root, () => {

@@ -3,15 +3,14 @@ import Paths, { type Path } from "./Paths.astro";
 import { ways } from "../content/ways";
 
 interface Props {
-  title?: string;
   paths?: Path[];
 }
-const { title = "Build with Hypha.", paths = ways } = Astro.props;
+const { paths = ways } = Astro.props;
 ---
 
 <section id="build" data-rail-name="Build with Hypha" class="k-closing scroll-mt-8 border-t border-rule">
   <div class="mx-auto max-w-page px-4 py-12 sm:px-6 md:py-16" data-arrive>
-    <h2 class="t-h1 max-w-4xl" data-arrive-still><span class="k-line"><span class="k-line-in">{title}</span></span></h2>
+    <h2 class="t-h1 max-w-4xl" data-arrive-still><span class="k-line"><span class="k-line-in">Build with Hypha.</span></span></h2>
     <Paths paths={paths} />
   </div>
 </section>

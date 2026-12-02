@@ -33,7 +33,7 @@
   const SHIMMER = 0.18;
   /* Per frame, as a share of the plate. */
   const THROW = 0.009;
-  const SLIDE = 0.0018;
+  const SLIDE = 0.00009;
   /* Grains per square CSS pixel; one grain's alpha, and the curve that lifts a lone grain. */
   const DENSITY = 0.032;
   const FEWEST = 12000;
@@ -45,7 +45,7 @@
      does not pile up there. */
   const LEVELS = 1024;
   const EASED = new Float32Array(LEVELS + 1);
-  for (let k = 0; k <= LEVELS; k++) EASED[k] = Math.min(1, (2 * k) / LEVELS / 2) ** 0.35;
+  for (let k = 0; k <= LEVELS; k++) EASED[k] = (k / LEVELS) ** 0.35;
 
   /* Each standing wave is a product of one wave per axis, so cos and sin
      are tabled per pixel along each axis on resize. */
@@ -110,7 +110,7 @@
         const strength = SHIMMER + (1 - SHIMMER) * Math.exp(-into / (EASE / 3));
         const frames = dt * 60;
         const throwBy = THROW * side * strength * frames;
-        const slide = SLIDE * side * frames * 0.05;
+        const slide = SLIDE * side * frames;
         for (let i = 0; i < grains; i++) {
           const ix = x[i]! | 0;
           const iy = y[i]! | 0;

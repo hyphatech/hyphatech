@@ -37,7 +37,7 @@ const parts = [
     clip: k.pathOf(hull, true),
     slab: k.slabOf(p.plan, 0, p.h, P, 4, 0),
     sides: litSides(ring, 0, p.h, P),
-    mark: iconMatrix({ at: [c[0], c[1], p.h], size: Math.min(p.plan.w, p.plan.d) * 0.9, icon: "globe" }),
+    mark: iconMatrix({ at: [c[0], c[1], p.h], size: Math.min(p.plan.w, p.plan.d) * 0.9 }),
     sink: p.h * rise,
     lift: (() => { const ys = ring.map(([x, y]) => pointOf([x, y, p.h])[1]); return Math.max(...ys) - Math.min(...ys); })(),
   };
@@ -79,7 +79,7 @@ const focus = pointOf([0, 0, 0]);
       <path class="edge" d={base.outline} />
       <path class="crease" d={base.crease} />
     </g>
-    {parts.map((p) => <path class="plan" d={p.outline} data-plan={p.order} />)}
+    {parts.map((p) => <path class="plan" d={p.outline} />)}
     {
       built.map((p) => (
         <g clip-path={`url(#${id}-clip-${p.order})`}>
@@ -106,8 +106,8 @@ const focus = pointOf([0, 0, 0]);
   const RISE = 0.7;
   const STAGGER = 0.09;
   const EACH = 0.15, SHOW = 1.2, PAUSE = 5;
-  const CYCLE = EACH * 5 + SHOW + 0.5 + PAUSE;
   const RUN = [2, 0, 1, 5, 3, 4];
+  const CYCLE = EACH * (RUN.length - 1) + SHOW + 0.5 + PAUSE;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3);
   const clamp = (t: number) => Math.max(0, Math.min(1, t));
 

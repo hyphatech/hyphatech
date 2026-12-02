@@ -120,9 +120,6 @@ export const propositions: Proposition[] = [
   { n: "7", text: "What the language cannot say, the system cannot get wrong." },
 ];
 
-export const find = (n: string): string =>
-  propositions.find((p) => p.n === n)?.text ?? "";
-
 /* How deep a proposition sits: 1 for "3", 2 for "3.1", 3 for "4.11". */
 export const depth = (n: string): number =>
   n.includes(".") ? 1 + (n.split(".")[1]?.length ?? 0) : 1;

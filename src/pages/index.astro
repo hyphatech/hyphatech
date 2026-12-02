@@ -34,12 +34,12 @@ const reading = [
   },
 ];
 
-const levels = {
-  Language: { icon: Braces, body: "What it cannot say, the system cannot get wrong." },
-  Components: { icon: Blocks, body: "Made to fit together, built and proven once." },
-  Factory: { icon: Factory, body: "The autonomous line from your decisions to a tested release." },
-  Ontology: { icon: Network, body: "The shared meaning of every part, and of how the parts relate." },
-};
+const levels = [
+  { name: "Factory", icon: Factory, body: "The autonomous line from your decisions to a tested release.", link: { href: "/haf/", label: "The Factory" } },
+  { name: "Ontology", icon: Network, body: "The shared meaning of every part, and of how the parts relate." },
+  { name: "Language", icon: Braces, body: "What it cannot say, the system cannot get wrong." },
+  { name: "Components", icon: Blocks, body: "Made to fit together, built and proven once.", link: { href: "/stack/", label: "The Stack" } },
+];
 ---
 
 <Base
@@ -116,14 +116,13 @@ const levels = {
           </div>
         </div>
         <div class="k-jig-levels">
-          {(["Factory", "Ontology", "Language", "Components"] as const).map((t) => (
-            <div class="k-callout k-point border-t border-rule pt-6" data-level-for={t} data-arrive-item data-arrive-together="levels">
-              <span class="k-point-icon" data-arrive-draw><Icon icon={levels[t].icon} /></span>
+          {levels.map((l) => (
+            <div class="k-callout k-point border-t border-rule pt-6" data-level-for={l.name} data-arrive-item data-arrive-together="levels">
+              <span class="k-point-icon" data-arrive-draw><Icon icon={l.icon} /></span>
               <div>
-                <h3 class="t-h3">{t}</h3>
-                <p class="mt-2 text-graphite">{levels[t].body}</p>
-                {t === "Components" && <a href="/stack/" class="link-inline hit mt-3 inline-block">The Stack<Arrow way="on" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>}
-                {t === "Factory" && <a href="/haf/" class="link-inline hit mt-3 inline-block">The Factory<Arrow way="on" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>}
+                <h3 class="t-h3">{l.name}</h3>
+                <p class="mt-2 text-graphite">{l.body}</p>
+                {l.link && <a href={l.link.href} class="link-inline hit mt-3 inline-block">{l.link.label}<Arrow way="on" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>}
               </div>
             </div>
           ))}

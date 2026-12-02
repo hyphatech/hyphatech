@@ -22,14 +22,14 @@ import Coins from "@lucide/astro/icons/coins";
 import Blocks from "@lucide/astro/icons/blocks";
 import Sparkles from "@lucide/astro/icons/sparkles";
 
-export interface Feature {
-  title: string;
-  body: string;
-}
-
 /* A feature in the page's one card form: an icon, a title, its line,
    and a link where it names another page. */
-export type Card = Feature & { icon: AstroComponent; link?: { href: string; text: string } };
+export interface Card {
+  title: string;
+  body: string;
+  icon: AstroComponent;
+  link?: { href: string; text: string };
+}
 
 /* The six steps, as the page tells them: the step, its claim, why it
    matters, and what it gives you. */

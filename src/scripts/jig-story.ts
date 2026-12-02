@@ -1,7 +1,7 @@
 import { reducedMotion, whileVisible } from "../lib/motion";
 import { tone } from "./stage";
 import * as kit from "../components/iso/iso-kit";
-import { T, R, REACH, LEVELS, ring, plateSvg, wellSvg, columnSvg, levelMatrix, AFFINE } from "../components/jig-geometry";
+import { T, R, REACH, PLATE, OPEN, LEVELS, ring, plateSvg, wellSvg, columnSvg, levelMatrix, AFFINE } from "../components/jig-geometry";
 import { P, iconMatrix } from "../components/decisions-geometry";
 
 const G = [0, 0];
@@ -24,10 +24,12 @@ function sdBox(x: number, y: number, half: number, r: number) {
   return qy - r;
 }
 const sdBase = (x: number, y: number) => sdBox(x, y, 64, 4);
+const sdOpen = (x: number, y: number) => sdBox(x, y, OPEN.w / 2, OPEN.r);
 
 const calm = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 0.5 - Math.cos(Math.PI * x) / 2);
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
 const rand = () => Math.random() * 2 - 1;
+const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 class Dust {
   canvas: HTMLCanvasElement;
@@ -100,7 +102,7 @@ type Area = { plan: (sx: number, sy: number) => [number, number]; width: number;
 interface Grains {
   seed(area: Area): void;
   step(dt: number, w: World): void;
-  draw(plot: (x: number, y: number, weight: number) => void, w: World): void;
+  draw(plot: (x: number, y: number, weight: number) => void): void;
 }
 
 const offBoard = (area: Area): [number, number] => {
@@ -128,10 +130,10 @@ function chladniOf(): Grains {
     const figure = Math.sin(K * d) * Math.cos(3 * (Math.atan2(py, px) - w.phi));
     const loose = Math.min(1, w.wild + 0.45 * w.held);
     if (loose < 0.01) return figure;
+    const qx = px - w.wx * 3, qy = py - w.wy * 3;
     let chaos = 0;
     for (let i = 0; i < 3; i++) {
       const a = from[i]!, b = to[i]!;
-      const qx = px - w.wx * 3, qy = py - w.wy * 3;
       chaos += (1 - mix) * Math.sin(a[0] * qx + a[1] * qy + a[2] + a[3] * w.t) + mix * Math.sin(b[0] * qx + b[1] * qy + b[2] + b[3] * w.t);
     }
     return figure * (1 - loose) + (chaos / 2) * loose;
@@ -193,10 +195,11 @@ export function jigStory(root: HTMLElement) {
   tool.style.display = "none";
 
   let h = -1;
+  const risen = () => Math.min(1, h / (T * 0.3));
   const raise = (to: number) => {
     if (Math.abs(to - h) < 0.005) return;
     h = to;
-    const up = Math.min(1, h / (T * 0.3));
+    const up = risen();
     template.style.opacity = String(up);
     plate.innerHTML = plateSvg(h);
     well.innerHTML = wellSvg(h);
@@ -240,7 +243,7 @@ export function jigStory(root: HTMLElement) {
   };
 
   const O = AFFINE.o;
-  const S = (x: number, y: number, z: number) => [O[0] + x * AFFINE.x[0] + y * AFFINE.y[0] + z * AFFINE.z[0], O[1] + x * AFFINE.x[1] + y * AFFINE.y[1] + z * AFFINE.z[1]];
+  const S = (x: number, y: number, z: number): [number, number] => [O[0] + x * AFFINE.x[0] + y * AFFINE.y[0] + z * AFFINE.z[0], O[1] + x * AFFINE.x[1] + y * AFFINE.y[1] + z * AFFINE.z[1]];
   const f1 = (n: number) => n.toFixed(1);
   let clock = 0;
 
@@ -251,7 +254,7 @@ export function jigStory(root: HTMLElement) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
   };
-  const drift = (spread: number, ph: number) => {
+  const drift = (spread: number, ph: number): [number, number] => {
     const t = clock + ph * 9.7;
     return [
       (spread * (Math.sin(0.53 * t + ph) + 0.6 * Math.sin(1.31 * t + 1.2 + ph * 2) + 0.35 * Math.sin(2.9 * t + 0.4))) / 1.95,
@@ -259,7 +262,7 @@ export function jigStory(root: HTMLElement) {
     ];
   };
   const outline = (() => {
-    const pts = kit.ringOf({ x: -28, y: -28, w: 56, d: 56, r: 12 }, 8);
+    const pts = kit.ringOf(OPEN, 8);
     const len = [0];
     for (let i = 1; i <= pts.length; i++) { const a = pts[i - 1]!, b = pts[i % pts.length]!; len.push(len[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1])); }
     const L = len[pts.length]!;
@@ -271,14 +274,14 @@ export function jigStory(root: HTMLElement) {
     };
     return { L, along };
   })();
-  const corners = (c: number) => LEVELS.map((l) => [l.at[0] * c, l.at[1] * c]);
-  const nearCorner = (x: number, y: number, c: number) => LEVELS.map((l) => Math.min(1, Math.max(0, (8 - Math.hypot(x - l.at[0] * c, y - l.at[1] * c)) / 4)));
+  const corners = LEVELS.map((l) => [l.at[0] * REACH, l.at[1] * REACH] as const);
+  const nearCorner = (x: number, y: number) => corners.map(([cx, cy]) => clamp((8 - Math.hypot(x - cx, y - cy)) / 4));
 
-  let leg = { from: [0, 0], to: [0, 0], t: 0, dur: 1 }, at = 0, ordered = false;
-  const legTo = (b: Body, i: number, pts: number[][]) => {
+  let leg = { from: [0, 0] as readonly number[], to: [0, 0] as readonly number[], t: 0, dur: 1 }, at = 0, ordered = false;
+  const legTo = (i: number) => {
     at = i;
-    const to = pts[i]!;
-    leg = { from: [b.x, b.y], to, t: 0, dur: Math.max(0.6, Math.hypot(to[0]! - b.x, to[1]! - b.y) / 24) };
+    const to = corners[i]!;
+    leg = { from: [washer.x, washer.y], to, t: 0, dur: Math.max(0.6, Math.hypot(to[0] - washer.x, to[1] - washer.y) / 24) };
   };
   const nextFrom = (x: number, y: number) => {
     if (Math.hypot(x, y) < 2) return 0;
@@ -306,42 +309,40 @@ export function jigStory(root: HTMLElement) {
   {
     const n = Math.round(outline.L / 2.4);
     const slots = Array.from({ length: n }, (_, i) => outline.along((i / n) * outline.L));
-    const near = grid.filter((d) => !d.inside).sort((a, b) => Math.abs(sdBox(a.hx, a.hy, 28, 12)) - Math.abs(sdBox(b.hx, b.hy, 28, 12))).slice(0, n);
+    const near = grid.filter((d) => !d.inside).sort((a, b) => Math.abs(sdOpen(a.hx, a.hy)) - Math.abs(sdOpen(b.hx, b.hy))).slice(0, n);
     const angle = (x: number, y: number) => Math.atan2(y, x);
     near.sort((a, b) => angle(a.hx, a.hy) - angle(b.hx, b.hy));
     slots.sort((a, b) => angle(a[0]!, a[1]!) - angle(b[0]!, b[1]!));
     near.forEach((d, i) => { d.edge = slots[i]; });
   }
-  let gather = 0, solid = 0;
+  let solid = 0;
   const SEEN = (() => {
     const [ax, ay] = AFFINE.x, [bx, by] = AFFINE.y, [cx, cy] = AFFINE.z;
     const det = ax * by - bx * ay;
     return [(-cx * by + bx * cy) / det, (-ax * cy + cx * ay) / det];
   })();
   const step = (dt: number, e: number, k: number, u: number) => {
-    gather = Math.min(1, Math.max(0, u / 0.3));
-    solid = Math.min(1, Math.max(0, (u - 0.3) / 0.15));
-    const form = calm(Math.min(1, Math.max(0, (k - 0.05) / 0.45)));
-    const grow = calm(Math.min(1, Math.max(0, (k - 0.4) / 0.35)));
+    const gather = clamp(u / 0.3);
+    solid = clamp((u - 0.3) / 0.15);
+    const form = calm((k - 0.05) / 0.45);
+    const grow = calm((k - 0.4) / 0.35);
     if (grow >= 1) {
-      if (!ordered) { ordered = true; legTo(washer, nextFrom(washer.x, washer.y), corners(REACH)); }
+      if (!ordered) { ordered = true; legTo(nextFrom(washer.x, washer.y)); }
       leg.t += dt;
       const q = calm(leg.t / leg.dur);
       follow(washer, dt, leg.from[0]! + (leg.to[0]! - leg.from[0]!) * q, leg.from[1]! + (leg.to[1]! - leg.from[1]!) * q, 12, 1);
-      if (leg.t >= leg.dur + 0.4) legTo(washer, (at + 1) % 4, corners(REACH));
+      if (leg.t >= leg.dur + 0.4) legTo((at + 1) % corners.length);
     } else {
       ordered = false;
       follow(washer, dt, -REACH, -REACH, 6, 1);
     }
-    {
-      const n = Math.hypot(washer.x, washer.y);
-      if (n > 1) spin += ((washer.x - was[0]!) * (washer.y / n) - (washer.y - was[1]!) * (washer.x / n)) / R;
-      was = [washer.x, washer.y];
-    }
+    const n = Math.hypot(washer.x, washer.y);
+    if (n > 1) spin += ((washer.x - was[0]!) * (washer.y / n) - (washer.y - was[1]!) * (washer.x / n)) / R;
+    was = [washer.x, washer.y];
     const box = svg.getBoundingClientRect();
     const dpr = Math.min(2, devicePixelRatio);
+    const w = Math.round(box.width * dpr), hh = Math.round(box.height * dpr);
     for (const c of Object.values(dots)) {
-      const w = Math.round(box.width * dpr), hh = Math.round(box.height * dpr);
       if (c.canvas.width !== w || c.canvas.height !== hh) { c.canvas.width = w; c.canvas.height = hh; }
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, w, hh);
@@ -351,43 +352,43 @@ export function jigStory(root: HTMLElement) {
     const hgt = Math.max(0, h);
     for (const d of grid) {
       const [nx, ny] = drift(3.2, d.ph);
-      let tx = d.hx + nx!, ty = d.hy + ny!;
+      let tx = d.hx + nx, ty = d.hy + ny;
       if (d.edge) { const g = calm(gather); tx += (d.edge[0]! - tx) * g; ty += (d.edge[1]! - ty) * g; }
       if (d.inside) {
         if (e > 0.3) {
           const [ix, iy] = drift(13, d.ph * 3);
-          tx = ix!; ty = iy!;
+          tx = ix; ty = iy;
         }
         if (form > 0) { tx += (washer.x + d.disc[0]! - tx) * form; ty += (washer.y + d.disc[1]! - ty) * form; }
       }
       follow(d, dt, tx, ty, d.inside && form > 0 ? 7 : 4, 0.85);
       if (d.inside && e > 0.5) { d.x = Math.max(-27, Math.min(27, d.x)); d.y = Math.max(-27, Math.min(27, d.y)); }
-      const inOpen = Math.abs(d.x) < 28 && Math.abs(d.y) < 28 && sdBox(d.x, d.y, 28, 12) < 0;
-      const onPlate = !inOpen && sdBox(d.x, d.y, 48, 4) < 0;
+      const inOpen = sdOpen(d.x, d.y) < 0;
+      const onPlate = !inOpen && sdBox(d.x, d.y, PLATE.w / 2, PLATE.r) < 0;
       if (onPlate && hgt > 0.5) continue;
-      if (inOpen && hgt > 0.5 && sdBox(d.x + SEEN[0]! * hgt, d.y + SEEN[1]! * hgt, 28, 12) > -0.6) continue;
+      if (inOpen && hgt > 0.5 && sdOpen(d.x + SEEN[0]! * hgt, d.y + SEEN[1]! * hgt) > -0.6) continue;
+      const alpha = d.edge ? (0.3 + 0.7 * gather) * (1 - solid) : d.inside ? (0.5 + 0.5 * form) * (1 - grow) : 0.28 + 0.2 * (1 - e);
+      if (alpha < 0.01) continue;
       const layer = inOpen && hgt > 0.5 ? dots.well : dots.board;
+      layer.globalAlpha = alpha;
       const [px, py] = S(d.x, d.y, 0);
-      layer.globalAlpha = d.edge ? (0.3 + 0.7 * gather) * (1 - solid) : d.inside ? (0.5 + 0.5 * form) * (1 - grow) : 0.28 + 0.2 * (1 - e);
-      if (layer.globalAlpha < 0.01) continue;
       const r = d.edge ? 0.75 + 0.45 * gather : 0.75 + 0.2 * form;
-      layer.fillRect(px! - r, py! - r * 0.6, r * 2, r * 1.2);
+      layer.fillRect(px - r, py - r * 0.6, r * 2, r * 1.2);
     }
     if (grow > 0.01) {
       const H = T * grow;
       const c = kit.cylinder(0, 0, R, 0, H, P, 40);
       const [dx, dy] = S(washer.x, washer.y, 0);
-      slot.innerHTML = `<g class="solid tool" style="opacity:${Math.min(1, grow * 2.5).toFixed(2)}" transform="translate(${f1(dx! - O[0])} ${f1(dy! - O[1])})">`
+      slot.innerHTML = `<g class="solid tool" style="opacity:${Math.min(1, grow * 2.5).toFixed(2)}" transform="translate(${f1(dx - O[0])} ${f1(dy - O[1])})">`
         + `<path class="round" d="${c.fill}" fill="url(#jig-round)"/><path class="top" d="${c.top}" fill="url(#jig-part)"/><path class="edge" d="${c.outline}"/><path class="crease" d="${c.crease}"/>`
-        + `<g class="icon" style="opacity:${Math.max(0, (grow - 0.7) / 0.3).toFixed(2)}" transform="${iconMatrix({ at: [0, 0, H], size: R * 2, icon: "sparkles" })} rotate(${f1((spin * 180) / Math.PI)} 12 12)">${sparkles}</g></g>`;
+        + `<g class="icon" style="opacity:${Math.max(0, (grow - 0.7) / 0.3).toFixed(2)}" transform="${iconMatrix({ at: [0, 0, H], size: R * 2 })} rotate(${f1((spin * 180) / Math.PI)} 12 12)">${sparkles}</g></g>`;
     } else slot.innerHTML = "";
-    const lit = grow >= 1 ? nearCorner(washer.x, washer.y, REACH) : [0, 0, 0, 0];
-    return { lit, wx: washer.x, wy: washer.y };
+    return grow >= 1 ? nearCorner(washer.x, washer.y) : corners.map(() => 0);
   };
 
   const world: World = { t: 0, wild: 0, held: 0, order: 0, wx: 0, wy: 0, phi: 0 };
   const render = () => {
-    grains.draw(plot, world);
+    grains.draw(plot);
     ground.put();
   };
 
@@ -423,23 +424,23 @@ export function jigStory(root: HTMLElement) {
     if (turn) {
       const box = turn.getBoundingClientRect();
       const p = (innerHeight / 2 - box.top) / box.height;
-      rise = Math.min(1, Math.max(0, (p - 0.12) / 0.28));
+      rise = clamp((p - 0.12) / 0.28);
     }
     u = smooth(u, rise, dt, 2.5);
     k = smooth(k, (stage?.dataset.step ?? "hypha") === "hypha" ? 1 : 0, dt, 0.8);
-    const e = ease(Math.min(1, Math.max(0, (u - 0.45) / 0.55)));
+    const e = ease((u - 0.45) / 0.55);
     raise(T * e);
-    const out = step(dt, e, k, u);
-    painted.style.opacity = String(solid * (1 - Math.min(1, h / (T * 0.3))));
+    const near = step(dt, e, k, u);
+    painted.style.opacity = String(solid * (1 - risen()));
 
     const lit = h >= T * 0.9;
     levels.forEach((l, i) => {
-      const want = lit ? out.lit[i]! : 0;
+      const want = lit ? near[i]! : 0;
       l.lit += (want - l.lit) * Math.min(1, dt * (want > l.lit ? 10 : 1.4));
       l.el.style.setProperty("--lit", l.lit.toFixed(3));
       for (const icon of l.icons) icon.style.setProperty("--lit", l.lit.toFixed(3));
     });
-    const touch = lit ? Math.max(...out.lit) : 0;
+    const touch = lit ? Math.max(...near) : 0;
     washerLit += (touch - washerLit) * Math.min(1, dt * (touch > washerLit ? 10 : 5));
     slot.style.setProperty("--lit", washerLit.toFixed(3));
 
@@ -447,9 +448,9 @@ export function jigStory(root: HTMLElement) {
     world.wild = (1 - e) * (1 - k);
     world.held = e * (1 - k);
     world.order = k;
-    world.wx = out.wx; world.wy = out.wy;
-    if (Math.hypot(out.wx, out.wy) > 2) {
-      let d = Math.atan2(out.wy, out.wx) - world.phi;
+    world.wx = washer.x; world.wy = washer.y;
+    if (Math.hypot(washer.x, washer.y) > 2) {
+      let d = Math.atan2(washer.y, washer.x) - world.phi;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       world.phi += d * Math.min(1, dt * (k > 0.5 ? 2.5 : 12));
     }

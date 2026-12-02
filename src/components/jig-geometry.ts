@@ -5,10 +5,9 @@ import { litSides, lightOf, toneOf } from "./iso/lit";
 export const T = 14;
 export const PLATE = { x: -48, y: -48, w: 96, d: 96, r: 4 };
 export const OPEN = { x: -28, y: -28, w: 56, d: 56, r: 12 };
-export const C = OPEN.r;
-export const R = C - 2;
-export const REACH = OPEN.w / 2 - C;
-export const BAND = (PLATE.w / 2 + OPEN.w / 2) / 2;
+export const R = OPEN.r - 2;
+export const REACH = OPEN.w / 2 - OPEN.r;
+const BAND = (PLATE.w / 2 + OPEN.w / 2) / 2;
 
 const STEPS = 24;
 const plateRing = k.ringOf(PLATE, 8);
@@ -25,11 +24,12 @@ export const LEVELS = [
   { name: "Components", at: [1, 1] },
   { name: "Ontology", at: [-1, 1] },
 ] as const;
-export const levelMatrix = (at: readonly number[], h: number) => iconMatrix({ at: [at[0]! * BAND, at[1]! * BAND, h], size: 15, icon: "sparkles" });
+export const levelMatrix = (at: readonly number[], h: number) => iconMatrix({ at: [at[0]! * BAND, at[1]! * BAND, h], size: 15 });
 
 export function plateSvg(h: number) {
-  const plate = k.slabOf(PLATE, 0, Math.max(h, 0.01), P, 4, 0);
-  const faces = litSides(plateRing, 0, Math.max(h, 0.01), P).map((f) => `<path class="face" d="${f.d}" style="--t:${f.t}%"/>`).join("");
+  const z = Math.max(h, 0.01);
+  const plate = k.slabOf(PLATE, 0, z, P, 4, 0);
+  const faces = litSides(plateRing, 0, z, P).map((f) => `<path class="face" d="${f.d}" style="--t:${f.t}%"/>`).join("");
   return `<path class="fill" d="${plate.fill}"/>${faces}<path class="top" d="${plate.top}" fill="url(#jig-plate)"/><path class="edge" d="${plate.outline}"/><path class="crease" d="${plate.crease}"/>`;
 }
 

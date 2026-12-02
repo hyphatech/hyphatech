@@ -42,6 +42,7 @@ const vNodes: { x: number; y: number; icon: AstroComponent; label: string; side:
   { x: V.factory, y: 820, icon: Tag, label: "Release", side: "left", gold: true, strong: true },
   { x: V.you, y: 920, icon: Send, label: "Ship", side: "right" },
 ];
+const vAside = `M${V.factory} 440 V705`;
 const vRoute = `M${V.you} 110 V180 C ${V.you} 235, ${V.factory} 215, ${V.factory} 270 V440 C ${V.factory} 470, ${V.branch} 455, ${V.branch} 490 V650 C ${V.branch} 685, ${V.factory} 670, ${V.factory} 705 V820 C ${V.factory} 880, ${V.you} 860, ${V.you} 920`;
 
 const stages: [number, string][] = [
@@ -52,24 +53,29 @@ const stages: [number, string][] = [
   [1045, "Release"],
 ];
 
-const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside?: boolean; tone?: "pass" | "fail" }[] = [
+const hRoute = "M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70";
+const hAside = "M570 210 H900";
+/* The trace's head, hottest at its tip: each layer's tone and length. */
+const sparks: [string, number][] = [["warm", 44], ["warmer", 18], ["hot", 6]];
+
+const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside?: boolean; fail?: boolean }[] = [
   { x: 180, y: 70, icon: MessageSquareText },
   { x: 270, y: 70, icon: Signature, gold: true },
   { x: 1120, y: 70, icon: Send },
   { x: 390, y: 210, icon: MapIcon },
   { x: 470, y: 210, icon: Blocks },
   { x: 550, y: 210, icon: Puzzle },
-  { x: 736, y: 210, icon: Check, tone: "pass", aside: true },
-  { x: 651, y: 150, icon: X, tone: "fail" },
+  { x: 736, y: 210, icon: Check, aside: true },
+  { x: 651, y: 150, icon: X, fail: true },
   { x: 736, y: 150, icon: RotateCcw },
-  { x: 821, y: 150, icon: Check, tone: "pass" },
+  { x: 821, y: 150, icon: Check },
   { x: 960, y: 210, icon: ListChecks },
   { x: 1045, y: 210, icon: Tag, gold: true },
 ];
 ---
 
 <figure class="run-v mx-auto max-w-90 lg:hidden" aria-label="A piece of work over time. You shape the intent and sign it. The Factory maps, scaffolds and composes: one piece is refused, tried again and passes while the rest pass at once. It validates and releases, and you ship it.">
-  <svg viewBox="0 0 360 960" role="img" aria-hidden="true">
+  <svg viewBox="0 0 360 960" aria-hidden="true">
     <g class="lane-name">
       <User x={V.you - 21} y="15" width="14" height="14" stroke-width="1.6" />
       <text x={V.you - 1} y="26.5">You</text>
@@ -79,16 +85,12 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
     <path class="line quiet" d={`M${V.you} 36 V90`} />
     <path class="line quiet" d={`M${V.factory} 36 V260`} />
     <path class="line quiet" d={`M${V.you} 200 V900`} />
-    <path class="line" d={`M${V.factory} 440 V705`} />
+    <path class="line" d={vAside} />
     <path class="route-v" d={vRoute} />
     <path class="route" data-route d={vRoute} />
-    <path class="route" data-aside d={`M${V.factory} 440 V705`} />
-    <path class="spark warm" data-spark="route" d={vRoute} />
-    <path class="spark warmer" data-spark="route" d={vRoute} />
-    <path class="spark hot" data-spark="route" d={vRoute} />
-    <path class="spark warm" data-spark="aside" d={`M${V.factory} 440 V705`} />
-    <path class="spark warmer" data-spark="aside" d={`M${V.factory} 440 V705`} />
-    <path class="spark hot" data-spark="aside" d={`M${V.factory} 440 V705`} />
+    <path class="route" data-aside d={vAside} />
+    {sparks.map(([tone, len]) => <path class:list={["spark", tone]} data-spark="route" data-len={len} d={vRoute} />)}
+    {sparks.map(([tone, len]) => <path class:list={["spark", tone]} data-spark="aside" data-len={len} d={vAside} />)}
     {vNodes.map((n) => (
       <g class:list={["node", n.gold && "gold", n.fail && "fail", n.icon === Send && "ship"]} data-node data-at={`${n.x},${n.y}`} data-aside-node={n.aside ? "" : undefined}>
         <circle class="ring" cx={n.x} cy={n.y} r="22" />
@@ -102,7 +104,7 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
 
 <figure class="autonomy hidden lg:block" aria-label="A piece of work over time. You shape the intent with the Factory and sign it. Then the Factory maps, scaffolds and composes: one change is refused, tried again and passes, while the rest pass at once. It validates and releases, and you ship it.">
   <div class="autonomy-scroll">
-    <svg viewBox="0 0 1200 272" role="img" aria-hidden="true">
+    <svg viewBox="0 0 1200 272" aria-hidden="true">
       <g class="lane-name">
         <User x="0" y="62" width="16" height="16" stroke-width="1.6" />
         <text x="24" y="75">You</text>
@@ -132,21 +134,15 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
       <text class="label" x="736" y="254" text-anchor="middle">Passed</text>
 
       {stages.map(([x, name]) => (
-        <g>
-          <text class:list={["label", name === "Release" && "strong"]} x={x} y="254" text-anchor="middle">{name}</text>
-        </g>
+        <text class:list={["label", name === "Release" && "strong"]} x={x} y="254" text-anchor="middle">{name}</text>
       ))}
 
-      <path class="route" fill="none" stroke="none" data-route d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
-      <path class="route" fill="none" stroke="none" data-aside d="M570 210 H900" />
-      <path class="spark warm" data-spark="route" d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
-      <path class="spark warmer" data-spark="route" d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
-      <path class="spark hot" data-spark="route" d="M180 70 H270 C 300 140, 300 210, 340 210 H570 C 600 210, 600 150, 630 150 H840 C 870 150, 870 210, 900 210 H1045 C 1085 210, 1080 70, 1120 70" />
-      <path class="spark warm" data-spark="aside" d="M570 210 H900" />
-      <path class="spark warmer" data-spark="aside" d="M570 210 H900" />
-      <path class="spark hot" data-spark="aside" d="M570 210 H900" />
+      <path class="route" data-route d={hRoute} />
+      <path class="route" data-aside d={hAside} />
+      {sparks.map(([tone, len]) => <path class:list={["spark", tone]} data-spark="route" data-len={len} d={hRoute} />)}
+      {sparks.map(([tone, len]) => <path class:list={["spark", tone]} data-spark="aside" data-len={len} d={hAside} />)}
       {nodes.map((n) => (
-        <g class:list={["node", n.gold && "gold", n.tone, n.icon === Send && "ship"]} data-node data-at={`${n.x},${n.y}`} data-aside-node={n.aside ? "" : undefined}>
+        <g class:list={["node", n.gold && "gold", n.fail && "fail", n.icon === Send && "ship"]} data-node data-at={`${n.x},${n.y}`} data-aside-node={n.aside ? "" : undefined}>
           <circle class="ring" cx={n.x} cy={n.y} r="24" />
           {n.icon === Send && <circle class="arrive" cx={n.x} cy={n.y} r="24" pathLength="1" transform={`rotate(-90 ${n.x} ${n.y})`} />}
           <g class:list={["act", `m-${motionOf(n.icon)}`]}><n.icon class="glyph" x={n.x - 11 - nudge(n.icon)} y={n.y - 11 + nudge(n.icon)} width="22" height="22" stroke-width="1.6" /></g>
@@ -161,13 +157,7 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
     overflow-x: auto;
     scrollbar-width: thin;
   }
-  .autonomy svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-    font-family: var(--font-sans);
-  }
+  .autonomy svg,
   .lane-name :global(svg) {
     color: var(--color-graphite);
   }
@@ -175,13 +165,6 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
     font-size: 14px;
     font-weight: 500;
     fill: var(--color-ink);
-  }
-  .run-v svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-    font-family: var(--font-sans);
   }
   .run-v .label { font-size: 12px; }
   .route-v {
@@ -248,21 +231,19 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
      cooling into the gold behind it. */
   .spark {
     fill: none;
+    stroke-width: 1.75;
     stroke-linecap: butt;
     opacity: 0;
     transition: opacity 200ms ease-out;
   }
   .spark.warm {
     stroke: color-mix(in oklab, var(--color-accent) 70%, var(--paper));
-    stroke-width: 1.75;
   }
   .spark.warmer {
     stroke: color-mix(in oklab, var(--color-accent) 35%, var(--paper));
-    stroke-width: 1.75;
   }
   .spark.hot {
     stroke: var(--paper);
-    stroke-width: 1.75;
   }
   .spark.on {
     opacity: 1;
@@ -287,10 +268,17 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
     stroke-width: 1.5;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    transition: stroke-dashoffset 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: stroke-dashoffset 700ms var(--ease-glide);
   }
   .ship.lit .arrive {
     stroke-dashoffset: 0;
+  }
+  /* The gold of the work's path ends in it: Ship turns gold as Sign and Release do. */
+  .ship .arrive {
+    stroke: var(--color-accent);
+  }
+  .ship.lit .glyph {
+    color: var(--color-accent);
   }
   /* Each icon acts once as the work reaches its step, and again whenever
      the scroll brings the work back to it. */
@@ -373,7 +361,7 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
 </style>
 
 <script>
-  import { SHARE, onceVisible, onScroll, reducedMotion, whileVisible } from "../lib/motion";
+  import { SHARE, numberStrokes, onceVisible, onScroll, reducedMotion, whileVisible } from "../lib/motion";
 
   /* The scroll is the clock: from the figure's top at SHARE of the screen
      to its foot at 60%, so the work reaches Ship with the chart in view. */
@@ -381,7 +369,7 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
     const svg = fig.querySelector<SVGSVGElement>("svg")!;
     const route = fig.querySelector<SVGPathElement>("[data-route]")!;
     const aside = fig.querySelector<SVGPathElement>("[data-aside]")!;
-    const sparks = [...fig.querySelectorAll<SVGPathElement>("[data-spark]")].map((el) => ({ el, aside: el.dataset.spark === "aside", len: el.classList.contains("hot") ? 6 : el.classList.contains("warmer") ? 18 : 44 }));
+    const sparks = [...fig.querySelectorAll<SVGPathElement>("[data-spark]")].map((el) => ({ el, aside: el.dataset.spark === "aside", len: Number(el.dataset.len) }));
     const total = route.getTotalLength();
     const asideLength = aside.getTotalLength();
 
@@ -404,12 +392,7 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
       path.style.strokeDasharray = `${l}`;
       path.style.strokeDashoffset = `${l}`;
     }
-    /* The strokes an icon draws or sets, each measured as one and numbered. */
-    for (const g of fig.querySelectorAll<SVGGElement>(".m-write, .m-trace, .m-stack"))
-      g.querySelectorAll<SVGGeometryElement>("path, line, rect, circle, polyline").forEach((el, i) => {
-        if (!g.classList.contains("m-stack")) el.setAttribute("pathLength", "1");
-        if (!g.classList.contains("m-write")) el.style.setProperty("--i", String(i));
-      });
+    numberStrokes(fig);
     svg.classList.add("clocked");
 
     const target = () => {
@@ -430,7 +413,7 @@ const nodes: { x: number; y: number; icon: AstroComponent; gold?: boolean; aside
         s.el.style.strokeDashoffset = `${s.len - at}`;
         s.el.classList.toggle("on", at > 0.5 && at < of - 0.5);
       }
-      for (const n of nodes) n.el.classList.toggle("lit", (n.onAside ? split + sided : traced) >= Math.min(n.at, total * 0.995) - 1);
+      for (const n of nodes) n.el.classList.toggle("lit", (n.onAside ? split + sided : traced) >= n.at - 1);
       svg.classList.toggle("shipped", !!svg.querySelector(".ship.lit"));
     };
     const clock = whileVisible(fig, (seconds) => {

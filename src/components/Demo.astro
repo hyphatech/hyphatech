@@ -2,10 +2,9 @@
 /* Every frame is a screen HAF wrote (src/content/haf-screens, and its
    README); nothing here draws HAF by hand. */
 
-import { frame, heroChapters } from "../content/screens";
+import { chapterFile, frame, heroChapters, type Chapter } from "../content/screens";
 import { frameHtml, toned } from "../lib/screen";
 
-type Chapter = { title: string; frames: [string, number][] };
 interface Props {
   label: string;
   /* The whole run when left out. */
@@ -15,20 +14,21 @@ interface Props {
 }
 const { label, bare = false } = Astro.props;
 
-const chapters: Chapter[] = Astro.props.chapters ?? heroChapters;
+const chapters = Astro.props.chapters ?? heroChapters;
 /* The whole run opens on the decisions; the projects come round again at its end. */
 const first = Astro.props.chapters ? 0 : 1;
 const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
+const { cols, rows } = frame("projects");
 ---
 
-<figure class="demo" aria-label={label} data-first={first} style={`--cols:${frame("projects").cols};--rows:${frame("projects").rows}`}>
+<figure class="demo" aria-label={label} data-first={first} style={`--cols:${cols};--rows:${rows}`}>
   <noscript><style is:inline>.demo .term { opacity: 1; }</style></noscript>
   <div class="window overflow-hidden">
     <div class="stage relative overflow-hidden bg-[#1a150f]">
       <div class="term absolute top-0 left-0 origin-top-left" aria-hidden="true">
         {
           chapters.map((c, i) => (
-            <section class="scene" data-len={lens[i]} data-title={c.title} hidden={i !== first}>
+            <section class="scene" data-len={lens[i]} data-title={c.title} data-src={`/haf/screens/${chapterFile(c.title, c.frames)}.json`} hidden={i !== first}>
               {c.frames.map(([name, d], k) => {
                 const from = c.frames.slice(0, k).reduce((s, [, x]) => s + x, 0);
                 /* The first frame stands before any script runs; the rest are drawn as they show. */
@@ -64,10 +64,6 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
   .stage {
     aspect-ratio: calc(var(--cols) * 7.8) / calc(var(--rows) * 16.9);
   }
-  .term {
-    opacity: 0;
-    transition: opacity 0.2s ease-out;
-  }
   .demo[data-fit] .term {
     opacity: 1;
   }
@@ -78,6 +74,8 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
     box-shadow: 0 0 0 1px #3d362c;
   }
   .term {
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
     box-sizing: content-box;
     width: calc(var(--cols) * 1ch);
     height: calc(var(--rows) * 1.3em);
@@ -89,10 +87,7 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
     transform: scale(var(--s, 1));
     font-variant-ligatures: none;
   }
-  .scene {
-    position: absolute;
-    inset: 0;
-  }
+  .scene,
   .frame {
     position: absolute;
     inset: 0;
@@ -186,16 +181,6 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
   .term :global(.glyph-block-3) { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
   .term :global(.glyph-block-4) { background: linear-gradient(90deg, transparent 50%, currentColor 50%); }
   .term :global(.glyph-eighth) { background: linear-gradient(transparent calc(100% - var(--fill)), currentColor calc(100% - var(--fill))); }
-  /* Flex centres a glyph wider than its cell too; text-align would let it hang off the right. */
-  .term :global(.cell) {
-    display: inline-flex;
-    justify-content: center;
-    width: 1ch;
-    height: 1.3em;
-    vertical-align: top;
-    overflow: visible;
-    white-space: pre;
-  }
   .term :global(.tall) {
     display: inline-block;
     transform: scaleY(1.45);
@@ -203,8 +188,8 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
 </style>
 
 <script>
-  import { reducedMotion, whileVisible } from "../lib/motion";
-  import { frameHtml, loadScreens, type Lines } from "../lib/screen";
+  import { onceVisible, reducedMotion, whileVisible } from "../lib/motion";
+  import { SPINNER, frameHtml, loadChapter, type Lines } from "../lib/screen";
 
   const fit = (demo: HTMLElement) => {
     const stage = demo.querySelector<HTMLElement>(".stage")!;
@@ -217,7 +202,9 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
     void document.fonts.ready.then(scale);
   };
 
-  const play = (demo: HTMLElement, screens: Record<string, Lines>) => {
+  const play = (demo: HTMLElement) => {
+    const screens: Record<string, Lines> = {};
+    const ready = new Set<number>();
     const stage = demo.querySelector<HTMLElement>(".stage")!;
     const scenes = [...demo.querySelectorAll<HTMLElement>(".scene")];
     const frames = scenes.map((s) => [...s.querySelectorAll<HTMLElement>(".frame")]);
@@ -228,6 +215,21 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
     let t = 0;
     let shown = "";
 
+    /* A chapter's frames are fetched as it comes up, the next while it plays;
+       until they are in, the clock holds on what shows. */
+    const need = (i: number) => {
+      const scene = scenes[i];
+      if (!scene || ready.has(i)) return;
+      loadChapter(scene.dataset.src!).then((lines) => {
+        Object.assign(screens, lines);
+        ready.add(i);
+        if (i === at) {
+          draw();
+          need((at + 1) % scenes.length);
+        }
+      }, () => {});
+    };
+
     const draw = () => {
       scenes.forEach((s, i) => (s.hidden = i !== at));
       const scene = scenes[at]!;
@@ -236,15 +238,15 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
         for (const f of fs) {
           const on = i === at && (still ? f.dataset.last !== undefined : t >= Number(f.dataset.t) && t < Number(f.dataset.until));
           f.hidden = !on;
-          if (on && !f.firstChild) f.innerHTML = frameHtml(screens[f.dataset.name!] ?? []);
-          else if (!on && f.firstChild) f.replaceChildren();
+          if (on && !f.firstChild && screens[f.dataset.name!]) f.innerHTML = frameHtml(screens[f.dataset.name!]!);
+          else if (!on && f.firstChild && ready.has(i)) f.replaceChildren();
         }
       });
       /* haf.astro's ground follows it. */
       const name = frames[at]!.find((f) => !f.hidden)?.dataset.name ?? "";
       if (name !== shown) {
         shown = name;
-        demo.dispatchEvent(new CustomEvent("haf:frame", { bubbles: true, detail: { chapter: scenes[at]!.dataset.title, frame: name } }));
+        demo.dispatchEvent(new CustomEvent("haf:frame", { detail: { chapter: scenes[at]!.dataset.title } }));
       }
       if (now) now.textContent = scenes[at]!.dataset.title ?? "";
       tabs.forEach((tab, i) => {
@@ -257,15 +259,16 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
     const go = (i: number) => {
       at = (i + scenes.length) % scenes.length;
       t = 0;
+      need(at);
+      if (ready.has(at)) need((at + 1) % scenes.length);
       draw();
     };
     /* HAF's spinner and working dots, at HAF's own beat. */
-    const turns = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
     const live = (ms: number) => {
       const frame = scenes[at]!.querySelector<HTMLElement>(".frame:not([hidden])");
       if (!frame) return;
       const beat = Math.floor(ms / 80);
-      for (const s of frame.querySelectorAll<HTMLElement>(".spin")) s.textContent = turns[beat % turns.length]!;
+      for (const s of frame.querySelectorAll<HTMLElement>(".spin")) s.textContent = SPINNER[beat % SPINNER.length]!;
       for (const row of frame.querySelectorAll<HTMLElement>("p")) {
         const dots = [...row.querySelectorAll<HTMLElement>(".dot")];
         const lit = Math.floor(ms / 320) % (dots.length || 1);
@@ -277,14 +280,12 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
     const clock = still
       ? null
       : whileVisible(stage, (dt) => {
+          if (!ready.has(at)) return;
           t += dt;
           elapsed += dt;
           const len = Number(scenes[at]!.dataset.len);
           if (t >= len) go(at + 1);
-          else {
-            t = Math.min(t, len - 0.001);
-            draw();
-          }
+          else draw();
           live(elapsed * 1000);
         });
     tabs.forEach((tab, i) =>
@@ -294,11 +295,13 @@ const lens = chapters.map((c) => c.frames.reduce((s, [, d]) => s + d, 0));
       }),
     );
 
+    need(at);
     draw();
   };
 
-  /* Should the frames never arrive, each screen stays on its first. */
+  /* Each demo starts fetching its frames a screen before it shows; should
+     they never arrive, it stays on its first. */
   const demos = [...document.querySelectorAll<HTMLElement>(".demo")];
   demos.forEach(fit);
-  if (demos.length) loadScreens().then((screens) => demos.forEach((demo) => play(demo, screens)), () => {});
+  demos.forEach((demo) => onceVisible(demo, () => play(demo), { rootMargin: "100% 0px" }));
 </script>

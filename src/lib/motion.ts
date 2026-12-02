@@ -71,3 +71,13 @@ export const onScreen = (element: Element) => {
   return box.bottom > 0 && box.top < innerHeight;
 };
 export const marginAt = (share: number) => `0px 0px -${Math.round((1 - share) * 100)}% 0px`;
+
+/* The strokes of an icon that draws (m-write, m-trace) or sets (m-stack,
+   m-trace) as it acts: each measured as one, or numbered in turn. */
+export function numberStrokes(root: ParentNode) {
+  for (const icon of root.querySelectorAll<Element>(".m-write, .m-trace, .m-stack"))
+    icon.querySelectorAll<SVGGeometryElement>("path, line, rect, circle, polyline").forEach((stroke, i) => {
+      if (!icon.classList.contains("m-stack")) stroke.setAttribute("pathLength", "1");
+      if (!icon.classList.contains("m-write")) stroke.style.setProperty("--i", String(i));
+    });
+}

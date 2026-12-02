@@ -20,7 +20,7 @@ const hypha: [string, string, number][] = [
 const icons = [MessageSquareText, MapIcon, Blocks, Hammer, ListChecks, Tag];
 /* What each step does as the line reaches it, acted by its own icon, as the run's chart does. */
 const motions = ["write", "trace", "stack", "strike", "trace", "swing"];
-const project: [string, string, number?][] = [
+const project: [string, string][] = [
   ["What it is", "for whom and why"],
   ["Domains", "what is core"],
   ["Words", "one meaning each"],
@@ -29,31 +29,32 @@ const project: [string, string, number?][] = [
   ["PRDs", "every signed one"],
 ];
 
-type Take = { word: string; write?: boolean };
-/* As hypha-haf's flow/intent.ml, flow/build.ml and bin/main.ml read and write. */
-const takes: Record<string, { vault: Take[]; project: Take[] }> = {
-  Intent: { vault: [{ word: "told by" }], project: [{ word: "reads" }, { word: "writes", write: true }] },
-  Mapping: { vault: [{ word: "looks up" }], project: [{ word: "held to" }] },
-  Scaffold: { vault: [{ word: "laid out by" }], project: [] },
-  Composition: { vault: [{ word: "told by" }], project: [] },
-  Validation: { vault: [{ word: "gated by" }], project: [{ word: "proves" }] },
-  Release: { vault: [], project: [{ word: "records", write: true }] },
+/* As hypha-haf's flow/intent.ml, flow/build.ml and bin/main.ml read and
+   write: what each step takes from Hypha Vault, and what it reads from
+   or writes (`write`) to the Project Vault. */
+const takes: Record<string, { vault?: string; project: { word: string; write?: boolean }[] }> = {
+  Intent: { vault: "told by", project: [{ word: "reads" }, { word: "writes", write: true }] },
+  Mapping: { vault: "looks up", project: [{ word: "held to" }] },
+  Scaffold: { vault: "laid out by", project: [] },
+  Composition: { vault: "told by", project: [] },
+  Validation: { vault: "gated by", project: [{ word: "proves" }] },
+  Release: { project: [{ word: "records", write: true }] },
 };
-const lanes = [
-  { icon: LibraryBig, name: "Hypha Vault", items: hypha },
-  { icon: Building, name: "Project Vault", items: project },
-];
+const feeds = steps.map((s) => {
+  const { vault, project } = takes[s.title]!;
+  return { vault, project, writes: project.length > 0 && project.every((p) => p.write) };
+});
 ---
 
 <figure class="vaults" aria-label="Hypha Vault, read only, holds the principles, the rules, the skills and the Ontology. The Project Vault, one for each project, read and written, holds what the project is, its domains, words and decisions, the registry of its repositories, and its PRDs. Intent reads its skill and the principles, and all the project knows, and writes the PRD. Mapping reads the Ontology and the PRD. Scaffold reads the Ontology. Composition reads the skills and the rules. Validation reads the gates and the PRD. Release writes the release into the Project Vault.">
   <div class="k-panel lane">
-    <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={lanes[0]!.icon} />{lanes[0]!.name}</span></p>
-    <dl class:list={["k-panel-well items", "items-6"]}>
-      {lanes[0]!.items.map(([k, v, n]) => <div class="k-panel-row item" style={`--span:${n ?? 1}`}><dt>{k}</dt><dd class="text-graphite">{v}</dd></div>)}
+    <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={LibraryBig} />Hypha Vault</span></p>
+    <dl class="k-panel-well items items-6">
+      {hypha.map(([k, v, n]) => <div class="k-panel-row item" style={`--span:${n}`}><dt>{k}</dt><dd class="text-graphite">{v}</dd></div>)}
     </dl>
   </div>
   <ol class="feeds" aria-hidden="true">
-    {steps.map((s) => { const t = takes[s.title] ?? { vault: [], project: [] }; return <li class:list={["feed", { on: t.vault.length }]}>{t.vault.map((v) => <div class="k-relation k-relation-v"><span>{v.word}</span></div>)}</li>; })}
+    {feeds.map(({ vault }) => <li class:list={["feed", { on: vault }]}>{vault && <div class="k-relation k-relation-v"><span>{vault}</span></div>}</li>)}
   </ol>
   <div class="factory">
     <ol class="steps">
@@ -61,12 +62,20 @@ const lanes = [
     </ol>
   </div>
   <ol class="feeds" aria-hidden="true">
-    {steps.map((s) => { const t = takes[s.title] ?? { vault: [], project: [] }; return <li class:list={["feed", { on: t.project.length }]}>{t.project.length > 0 && <div class:list={["k-relation k-relation-v", { write: t.project.every((p) => p.write) }]}><span class:list={{ write: t.project.every((p) => p.write) }}>{t.project.map((p, j) => <Fragment>{j > 0 && " / "}<em class:list={["not-italic", { "text-accent": p.write && !t.project.every((q) => q.write) }]}>{p.word}</em></Fragment>)}</span></div>}</li>; })}
+    {feeds.map(({ project, writes }) => (
+      <li class:list={["feed", { on: project.length }]}>
+        {project.length > 0 && (
+          <div class:list={["k-relation k-relation-v", { write: writes }]}>
+            <span class:list={{ write: writes }}>{project.map((p, j) => <Fragment>{j > 0 && " / "}<em class:list={["not-italic", { "text-accent": p.write && !writes }]}>{p.word}</em></Fragment>)}</span>
+          </div>
+        )}
+      </li>
+    ))}
   </ol>
   <div class="k-panel lane">
-    <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={lanes[1]!.icon} />{lanes[1]!.name}</span></p>
-    <dl class:list={["k-panel-well items", "items-6"]}>
-      {lanes[1]!.items.map(([k, v, n]) => <div class="k-panel-row item" style={`--span:${n ?? 1}`}><dt>{k}</dt><dd class="text-graphite">{v}</dd></div>)}
+    <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={Building} />Project Vault</span></p>
+    <dl class="k-panel-well items items-6">
+      {project.map(([k, v]) => <div class="k-panel-row item" style="--span:1"><dt>{k}</dt><dd class="text-graphite">{v}</dd></div>)}
     </dl>
   </div>
 </figure>
@@ -75,10 +84,10 @@ const lanes = [
   .vaults { display: grid; }
   .lane, .factory { align-self: stretch; }
   .vaults .lane :global(.k-panel-name) { white-space: nowrap; color: var(--accent-on-night); }
-  .items { display: grid; }
-  .item { display: grid; align-content: start; }
+  .items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .item { display: grid; align-content: start; padding-inline: 0.75rem; }
   .item dt { color: var(--color-ink); }
-  .item dd { font-size: 0.875rem; line-height: 1.25rem; text-wrap: balance; }
+  .item dd { font-size: 0.875rem; line-height: 1.25rem; text-wrap: balance; white-space: nowrap; }
 
   .feeds { display: none; }
   .factory { position: relative; margin-block: 1.75rem; }
@@ -97,11 +106,8 @@ const lanes = [
     background: var(--accent-on-night);
   }
   .mark { position: relative; z-index: 1; background: var(--color-ivory); }
-  .items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .items > :nth-child(2) { border-top: 0; }
   .items > :nth-child(even) { border-left: 1px solid var(--color-rule); }
-  .item { padding-inline: 0.75rem; }
-  .item dd { white-space: nowrap; }
   .step-words { display: flex; flex-direction: column; align-items: center; }
   .step-words > :first-child { font-size: 0.875rem; line-height: 1.25rem; }
   .step-name { color: var(--color-ink); font-size: 1rem; line-height: 1.5rem; }
@@ -115,7 +121,7 @@ const lanes = [
     .factory::before, .factory::after { display: none; }
     /* The wells sit 0.25rem inside their frames. */
     .steps { grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0 0.25rem; }
-    .steps::before { content: ""; position: absolute; background: var(--accent-on-night); left: calc(0.25rem + (100% - 0.5rem) / 12); right: calc(0.25rem + (100% - 0.5rem) / 12); top: calc(2.75rem / 2); bottom: auto; width: auto; height: 1px; }
+    .steps::before { content: ""; position: absolute; background: var(--accent-on-night); left: calc(0.25rem + (100% - 0.5rem) / 12); right: calc(0.25rem + (100% - 0.5rem) / 12); top: calc(2.75rem / 2); height: 1px; }
     .step { row-gap: 0.75rem; }
     .step::after { display: none; }
     .feeds { display: grid; grid-template-columns: repeat(6, 1fr); height: 4.5rem; padding-inline: 0.25rem; }
@@ -136,25 +142,29 @@ const lanes = [
       background: linear-gradient(90deg, transparent, var(--accent-on-night) 30%, color-mix(in oklab, var(--accent-on-night) 35%, var(--paper)) 80%, var(--paper));
       opacity: var(--tip, 0); transition: opacity 200ms ease-out;
     }
-    .clocked .mark { transition: color 300ms ease-out, border-color 300ms ease-out; }
-    .clocked .mark:not(.lit) { color: color-mix(in oklab, var(--color-graphite) 70%, transparent); border-color: var(--color-rule); }
-    .clocked .feed :global(.k-relation::before) { transform-origin: center top; transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .clocked .feed :global(.k-relation::before) { transform-origin: center top; transition: transform 300ms var(--ease-glide); }
     .clocked .feed :global(.k-relation span) { transition: opacity 300ms ease-out 100ms; }
     .clocked .feed:not(.lit) :global(.k-relation::before) { transform: scaleY(0); }
     .clocked .feed:not(.lit) :global(.k-relation span) { opacity: 0; transition-delay: 0ms; }
-
-    .mark.lit { --at: 120ms; }
-    .mark :global(svg) { transform-box: fill-box; transform-origin: center; }
-    .mark.lit.m-write :global(svg :is(path, line, rect, circle, polyline)),
-    .mark.lit.m-trace :global(svg :is(path, line, rect, circle, polyline)) {
-      stroke-dasharray: 1;
-      animation: v-write 650ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--at) + var(--i, 0) * 110ms) both;
-    }
-    .mark.lit.m-stack :global(svg :is(path, line, rect, circle, polyline)) {
-      animation: v-set 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--at) + var(--i, 0) * 120ms) both;
-    }
-    .mark.lit.m-strike :global(svg) { transform-origin: 80% 80%; animation: v-strike 640ms cubic-bezier(0.36, 0, 0.64, 1) var(--at) both; }
-    .mark.lit.m-swing :global(svg) { transform-origin: 30% 30%; animation: v-swing 900ms cubic-bezier(0.25, 1, 0.5, 1) var(--at) both; }
+  }
+  /* At any width each step turns gold and acts as the run reaches it. */
+  .clocked .mark { transition: color 300ms var(--ease-state), border-color 300ms var(--ease-state); }
+  .clocked .mark:not(.lit) { color: color-mix(in oklab, var(--color-graphite) 70%, transparent); border-color: var(--color-rule); }
+  .mark.lit { --at: 120ms; }
+  .mark :global(svg) { transform-box: fill-box; transform-origin: center; }
+  .mark.lit.m-write :global(svg :is(path, line, rect, circle, polyline)),
+  .mark.lit.m-trace :global(svg :is(path, line, rect, circle, polyline)) {
+    stroke-dasharray: 1;
+    animation: v-write 650ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--at) + var(--i, 0) * 110ms) both;
+  }
+  .mark.lit.m-stack :global(svg :is(path, line, rect, circle, polyline)) {
+    animation: v-set 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--at) + var(--i, 0) * 120ms) both;
+  }
+  .mark.lit.m-strike :global(svg) { transform-origin: 80% 80%; animation: v-strike 640ms cubic-bezier(0.36, 0, 0.64, 1) var(--at) both; }
+  .mark.lit.m-swing :global(svg) { transform-origin: 30% 30%; animation: v-swing 900ms cubic-bezier(0.25, 1, 0.5, 1) var(--at) both; }
+  /* On a phone the run crosses each row's joins, drawing them as it goes. */
+  @media (width < 64rem) {
+    .clocked .step:not(:nth-child(3n))::after { transform-origin: left; transform: scaleX(var(--s, 0)); }
   }
   @keyframes v-write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes v-set { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
@@ -176,30 +186,28 @@ const lanes = [
 </style>
 
 <script>
-  import { reducedMotion } from "../lib/motion";
+  import { numberStrokes, reducedMotion } from "../lib/motion";
 
   /* Bound to the viewport: once the steps are in view the line draws to
      Release on its own, each step turning gold and acting as it is
      reached; out of view it is reset, to play again on return. */
   const PER_STEP = 420;
   for (const fig of document.querySelectorAll<HTMLElement>(".vaults")) {
-    if (reducedMotion.matches || !matchMedia("(width >= 64rem)").matches) continue;
+    if (reducedMotion.matches) continue;
     const steps = fig.querySelector<HTMLElement>(".steps")!;
     const marks = [...fig.querySelectorAll<HTMLElement>(".mark")];
+    const stepEls = [...steps.children] as HTMLElement[];
     const [above, below] = [...fig.querySelectorAll<HTMLElement>(".feeds")].map((f) => [...f.children] as HTMLElement[]);
-    /* The strokes an icon draws or sets, each measured as one and numbered. */
-    for (const m of fig.querySelectorAll<HTMLElement>(".m-write, .m-trace, .m-stack"))
-      m.querySelectorAll<SVGGeometryElement>("path, line, rect, circle, polyline").forEach((el, i) => {
-        if (!m.classList.contains("m-stack")) el.setAttribute("pathLength", "1");
-        if (!m.classList.contains("m-write")) el.style.setProperty("--i", String(i));
-      });
+    numberStrokes(fig);
     fig.classList.add("clocked");
     const last = marks.length - 1;
     const draw = (p: number) => {
       steps.style.setProperty("--p", p.toFixed(4));
       steps.style.setProperty("--tip", p > 0.002 && p < 0.998 ? "1" : "0");
+      /* A phone's join from a step to the next, drawn as the run crosses it. */
+      stepEls.forEach((st, i) => st.style.setProperty("--s", Math.min(1, Math.max(0, p * last - i)).toFixed(3)));
       marks.forEach((m, i) => {
-        const on = p > 0.001 && p >= Math.min(i / last, 0.995) - 0.001;
+        const on = p > 0.001 && p >= i / last - 0.001;
         m.classList.toggle("lit", on);
         above?.[i]?.classList.toggle("lit", on);
         below?.[i]?.classList.toggle("lit", on);

@@ -6,6 +6,7 @@ import Opener from "../components/Opener.astro";
 import Closing from "../components/Closing.astro";
 import Arrow from "../components/Arrow.astro";
 import Icon from "../components/Icon.astro";
+import Points from "../components/Points.astro";
 import Globe from "@lucide/astro/icons/globe";
 import Braces from "@lucide/astro/icons/braces";
 import Database from "@lucide/astro/icons/database";
@@ -23,7 +24,7 @@ import FileCode from "@lucide/astro/icons/file-code";
 
 const page = (slug: string) => `/stack/${slug}/`;
 
-/* The map links its concepts to these by id. */
+/* Component pages link to these by their ontology group's id. */
 const spindle = { name: "Spindle", href: page("spindle") };
 const capabilities = [
   {
@@ -125,7 +126,7 @@ const hero: [string, string] = ["Components made", "to fit together."];
     <ul class="mt-12 grid gap-px overflow-hidden rounded-panel border border-rule bg-rule md:grid-cols-2 lg:grid-cols-3" data-arrive-item data-arrive-grid>
       {
         capabilities.map((c) => (
-          <li id={`cap-${c.id}`} data-part={c.id} class="flex scroll-mt-24 flex-col bg-ivory p-7">
+          <li id={`cap-${c.id}`} class="flex scroll-mt-24 flex-col bg-ivory p-7">
             <Icon icon={c.icon} size="md" />
             <h3 class="t-h3 mt-5">{c.name}</h3>
             <p class="mt-2 grow text-graphite">{c.is}</p>
@@ -160,16 +161,7 @@ const hero: [string, string] = ["Components made", "to fit together."];
       Hypha Stack is built in <a href="https://ocaml.org" class="link-inline group text-ink">OCaml<Arrow way="out" class="ml-1 inline size-[0.8em] align-[-0.05em]" /></a>, a language that makes contracts and failure cases explicit, with a fast, uncompromising compiler that checks every change an agent makes, in seconds, and stops a mistake before the code ever runs.
     </Opener>
     <div class="mt-12 grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <ul class="space-y-6">
-        {
-          ocaml.map((o) => (
-            <li class="k-point" data-arrive-item>
-              <span class="k-point-icon"><Icon icon={o.icon} /></span>
-              <div><p class="font-medium">{o.title}</p><p class="mt-1 text-graphite">{o.body}</p></div>
-            </li>
-          ))
-        }
-      </ul>
+      <Points points={ocaml} />
       <div class="k-panel">
         <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2 font-mono"><Icon icon={FileCode} />invoice.ml</span><span class="font-mono">dune build</span></p>
         <pre tabindex="0" class="k-panel-well overflow-x-auto px-5 py-4 font-mono text-sm"><code><span class="text-accent">type</span> draft <span class="text-accent">and</span> sent <span class="text-accent">and</span> paid
@@ -221,14 +213,13 @@ const hero: [string, string] = ["Components made", "to fit together."];
   import { arriveOnView } from "../lib/reveal";
   arriveOnView();
 
-  const still = reducedMotion.matches;
   for (const strip of document.querySelectorAll<HTMLElement>("[data-marquee]")) {
     onVisible(strip, (visible) => strip.toggleAttribute("data-paused", !visible));
     const row = strip.closest<HTMLElement>("[data-strip]");
     const button = row?.querySelector<HTMLButtonElement>("[data-hold]");
-    if (!row || !button || still) continue;
+    if (!row || !button || reducedMotion.matches) continue;
     button.hidden = false;
-        row.addEventListener("click", () => {
+    row.addEventListener("click", () => {
       const held = strip.toggleAttribute("data-held");
       button.setAttribute("aria-pressed", String(held));
     });

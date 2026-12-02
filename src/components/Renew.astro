@@ -38,7 +38,7 @@ const parts = [
     clip: k.pathOf(hull, true),
     slab: k.slabOf(p.plan, 0, p.h, P, 4, 0),
     sides: litSides(ring, 0, p.h, P),
-    mark: iconMatrix({ at: [c[0], c[1], p.h], size: Math.min(p.plan.w, p.plan.d) * 0.9, icon: "globe" }),
+    mark: iconMatrix({ at: [c[0], c[1], p.h], size: Math.min(p.plan.w, p.plan.d) * 0.9 }),
     sink: p.h * rise,
     lift: (() => { const ys = ring.map(([x, y]) => pointOf([x, y, p.h])[1]); return Math.max(...ys) - Math.min(...ys); })(),
   };

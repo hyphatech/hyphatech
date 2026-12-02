@@ -87,7 +87,8 @@
   #top.theme-ember { animation: none; }
 }
 
-/* JetBrains Mono (OFL) cut to the glyphs HAF draws, blocked rather than swapped so its rows hold to the grid. */
+/* HAF's screens: JetBrains Mono (OFL) cut to the glyphs they draw, with the marks it lacks from
+   Noto Sans Symbols 2 (OFL) set one cell wide. Blocked rather than swapped, so the rows hold to the grid. */
 @font-face {
   font-family: "HAF Mono";
   src: url("/fonts/haf-mono-400.woff2") format("woff2");
@@ -616,7 +617,6 @@
   .k-compare[data-even] > .k-panel-hypha :is(.k-compare-row dt, .k-panel-head > span:not(.k-panel-name), .k-panel-foot) { color: rgb(207 202 194); }
   .k-compare-row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; }
   .k-compare-row dt { color: var(--color-graphite); white-space: nowrap; }
-  .k-compare-outcome { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1.75rem; font-size: 1.25rem; line-height: 1.75rem; color: var(--color-ink); text-align: left; }
 
   .k-panel table { width: 100%; border-collapse: separate; border-spacing: 0; }
   .k-panel th { text-align: left; font-weight: 400; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-graphite); padding: 0.5rem 1rem; }

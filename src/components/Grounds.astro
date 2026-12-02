@@ -1,0 +1,11 @@
+---
+interface Props {
+  class?: string;
+  chapter?: string;
+}
+const { class: className, chapter } = Astro.props;
+---
+
+<div class:list={["grounds", className]} data-chapter={chapter} aria-hidden="true">
+  {["overhead", "lit", "mirrored", "horizon"].map((ground) => <div data-ground={ground}></div>)}
+</div>

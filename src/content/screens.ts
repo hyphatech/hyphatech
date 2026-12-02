@@ -6,19 +6,19 @@ import type { Frame } from "../lib/screen";
 const files = import.meta.glob<{ default: Frame }>("./haf-screens/*.json", { eager: true });
 export const frame = (name: string) => files[`./haf-screens/${name}.json`]!.default;
 
-/* Frames named by a prefix, in order, each shown for `d` seconds. */
-const named = (prefix: string, d: number) =>
-  Object.keys(files)
+/* A frame by name, and the seconds it shows. */
+export type Shot = [string, number];
+export type Chapter = { title: string; frames: Shot[] };
+
+/* The frames named by a prefix, in order, each shown for `d` seconds, the
+   last held for `hold`. */
+const run = (prefix: string, d: number, hold: number): Shot[] => {
+  const names = Object.keys(files)
     .map((f) => f.match(new RegExp(`${prefix}-(\\d+)\\.json$`))?.[1])
     .filter((n): n is string => n !== undefined)
     .sort()
-    .map((n) => [`${prefix}-${n}`, d] as [string, number]);
-
-/* A run of frames shown one after another, each for `d` seconds, the
-   last held for `hold`. */
-const run = (prefix: string, d: number, hold: number) => {
-  const all = named(prefix, d);
-  return all.map(([n, x], k) => [n, k === all.length - 1 ? hold : x] as [string, number]);
+    .map((n) => `${prefix}-${n}`);
+  return names.map((n, k) => [n, k === names.length - 1 ? hold : d]);
 };
 
 /* The run, a part for each step, every frame HAF's own: the questions
@@ -52,12 +52,12 @@ export const runSteps = {
     ["think-5-1", 1.4],
     ["question-5", 2.4],
     ["decided", 2.2],
-  ] as [string, number][],
+  ],
   prd: [
     ["signing", 3.5],
     ["signing-read", 3],
     ["signing-read-2", 3],
-  ] as [string, number][],
+  ],
   scaffold: run("scaffold", 1.1, 3),
   composition: run("compose", 0.6, 3),
   validation: run("proof", 2.5, 3),
@@ -65,11 +65,11 @@ export const runSteps = {
     ["done", 4],
     ["workbench", 2],
     ["workbench-1", 5],
-  ] as [string, number][],
-};
+  ],
+} satisfies Record<string, Shot[]>;
 
 /* The hero's demo: the whole run, from the projects to the Workbench. */
-export const heroChapters: { title: string; frames: [string, number][] }[] = [
+export const heroChapters: Chapter[] = [
   { title: "Projects", frames: [["projects", 2], ["projects-1", 1.2], ["projects-2", 1.4], ["project", 3]] },
   { title: "Intent", frames: runSteps.intent },
   { title: "Sign", frames: runSteps.prd },
@@ -77,3 +77,21 @@ export const heroChapters: { title: string; frames: [string, number][] }[] = [
   { title: "Release", frames: [["done", 4], ...runSteps.validation.slice(0, 3)] },
   { title: "Workbench", frames: runSteps.release.slice(1) },
 ];
+
+/* Each step's demo, one chapter of its own; Mapping is a figure. */
+export const stepChapters: Record<string, Shot[]> = {
+  Intent: [...runSteps.intent, ...runSteps.prd],
+  Scaffold: runSteps.scaffold,
+  Composition: runSteps.composition,
+  Validation: runSteps.validation,
+  Release: runSteps.release,
+};
+
+/* Where a chapter's frames are served: one file a chapter, named by its
+   title and its frames, so a demo fetches only the chapter it plays. */
+export const chapterFile = (title: string, frames: Shot[]) => {
+  let h = 5381;
+  for (const ch of frames.map(([n]) => n).join(" ")) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return `${title.toLowerCase()}-${h.toString(36)}`;
+};
+export const chapters: Chapter[] = [...heroChapters, ...Object.entries(stepChapters).map(([title, frames]) => ({ title, frames }))];

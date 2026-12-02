@@ -7,9 +7,10 @@ import * as k from "./iso/iso-kit";
 import type { Point3 } from "./iso/iso-kit";
 import { litSides } from "./iso/lit";
 import "./iso/lit.css";
-import { P as BOARD_P } from "./decisions-geometry";
+import { P as BOARD_P, SIZE, TILE_H } from "./decisions-geometry";
 import data from "../content/ontology-vault.json";
 import { icons } from "./ontology-icons";
+import { chainer } from "./ontology-chain";
 
 interface Props {
   /* Mapping's pane: the whole field still and fitted, lit by what another
@@ -26,10 +27,8 @@ for (const r of relations) for (const id of [r.from, r.to]) degree.set(id, (degr
 const P = { ...BOARD_P, origin: [0, 0] as [number, number] };
 const iso = (p: Point3) => k.iso(p, P);
 const f = (n: number) => n.toFixed(1);
-/* In Mapping's pane the field is a still grid, every concept once, deep
-   enough to sit whole in the pane. */
 /* A gutter between tiles as wide as the boards' lanes, for a link to run on the floor. */
-const SIZE = 28, TILE_H = 3, STEP = 44;
+const STEP = 44;
 /* How much larger than a decision card's board the tiles are drawn. */
 const ZOOM = 1.5;
 
@@ -55,40 +54,9 @@ const flow = order.flatMap((g) => {
   while (seen.length < cs.length) seen.push(cs.find((c) => !seen.includes(c) && seen.some((s) => related(s.id, c.id))) ?? cs.find((c) => !seen.includes(c))!);
   return seen;
 });
-/* The old map's names for what the Ontology calls otherwise. */
-const alias: Record<string, string> = { spec: "api-blueprint", client: "zod-schema", shape: "json-shape", handler: "dependency", notification: "email", audit: "log" };
-const neighbours = new Map<string, string[]>();
-for (const r of relations) {
-  neighbours.set(r.from, [...(neighbours.get(r.from) ?? []), r.to]);
-  neighbours.set(r.to, [...(neighbours.get(r.to) ?? []), r.from]);
-}
-/* A lookup joined through the Ontology, as the pane draws it: from its
-   first concept, the shortest chain of relations to the nearest not yet
-   joined, until all are. */
-const chain = (ids: Set<string>, has: (id: string) => boolean) => {
-  const joined = new Set<string>(), edges: [string, string][] = [];
-  const want = [...ids].filter(has);
-  if (want.length) joined.add(want[0]!);
-  while (want.some((x) => !joined.has(x))) {
-    const prev = new Map<string, string | null>([...joined].map((x) => [x, null]));
-    const queue = [...joined];
-    let hit: string | null = null;
-    while (queue.length && !hit) {
-      const x = queue.shift()!;
-      for (const y of neighbours.get(x) ?? []) {
-        if (prev.has(y) || !has(y)) continue;
-        prev.set(y, x);
-        if (ids.has(y)) { hit = y; break; }
-        queue.push(y);
-      }
-    }
-    if (!hit) break;
-    for (let y: string = hit; prev.get(y); y = prev.get(y)!) { edges.push([prev.get(y)!, y]); joined.add(y); }
-  }
-  return { joined, edges };
-};
+const chain = chainer(relations);
 const known = new Set(concepts.map((c) => c.id));
-const shown = lookups && new Set(lookups.flatMap((l) => [...chain(new Set(l.map((x) => alias[x] ?? x)), (id) => known.has(id)).joined]));
+const shown = lookups && new Set(lookups.flatMap((l) => [...chain(new Set(l), (id) => known.has(id)).joined]));
 const field = shown ? flow.filter((c) => shown.has(c.id)) : flow;
 /* Rows for a field about as tall as it is wide in the pane; seven in the band. */
 const ROWS = inset ? Math.round(Math.sqrt(field.length * 3.6)) : 7;
@@ -135,11 +103,35 @@ for (let n = 0; n < ROUNDS; n++) {
   if (after <= before || rand() < Math.exp((before - after) / heat)) [atCell[x], atCell[y]] = [b, a];
   else { if (a >= 0) posOf[a] = x; if (b >= 0) posOf[b] = y; }
 }
+/* No tile shows the concept of a tile it touches: each cell knows the
+   concepts round it, a turn of the river joined end to end. */
+const NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+const shows = new Map<string, (typeof concepts)[number]>();
+const keyOf = (i: number, j: number) => `${i + j},${inset ? i - j : (((i - j) % PERIOD_D) + PERIOD_D) % PERIOD_D}`;
+const around = (i: number, j: number) => new Set(NEAR.map(([a, b]) => shows.get(keyOf(i + a!, j + b!))?.id));
+for (let n = 0; n < cells.length; n++) if (atCell[n]! >= 0) shows.set(keyOf(...cells[n]!), field[atCell[n]!]!);
 /* A cell left over on the band takes the concept nearest its neighbours. */
-const filler = (n: number) => field.reduce((best, c, m) => {
-  const near = ties[m]!.reduce((sum, [o, w]) => sum + w * apart(n, posOf[o]!), 0);
-  return near < best.near ? { m, near } : best;
-}, { m: 0, near: Infinity }).m;
+const filler = (n: number) => {
+  const avoid = around(...cells[n]!);
+  return field
+    .map((c, m) => ({ c, near: ties[m]!.reduce((sum, [o, w]) => sum + w * apart(n, posOf[o]!), 0) }))
+    .filter(({ c }) => !avoid.has(c.id))
+    .reduce((best, x) => (x.near < best.near ? x : best), { c: field[0]!, near: Infinity }).c;
+};
+for (let n = 0; n < cells.length; n++) if (atCell[n]! < 0 && !inset) shows.set(keyOf(...cells[n]!), filler(n));
+/* Which concept a tile beyond the field shows: scattered, so no run repeats,
+   and never one beside it. */
+const scatter = (d: number, s: number) => (((d * 73856093) ^ (s * 19349663)) >>> 0) % concepts.length;
+const beyond = (d: number, s: number) => {
+  const i = (s + d) / 2, j = (s - d) / 2, k = keyOf(i, j);
+  if (!shows.has(k)) {
+    const avoid = around(i, j), start = scatter(d, s);
+    let c = concepts[start]!;
+    for (let n = 0; n < concepts.length && avoid.has(c.id); n++) c = concepts[(start + n) % concepts.length]!;
+    shows.set(k, c);
+  }
+  return shows.get(k)!;
+};
 const placed = cells.map((_, n) => ({ n, at: atCell[n]! })).filter((x) => !inset || x.at >= 0);
 const period = iso([(PERIOD_D / 2) * STEP, -(PERIOD_D / 2) * STEP, 0])[0] - iso([0, 0, 0])[0];
 /* The river at one tile size on any screen: drawn wide enough for the widest,
@@ -147,24 +139,22 @@ const period = iso([(PERIOD_D / 2) * STEP, -(PERIOD_D / 2) * STEP, 0])[0] - iso(
 const WIDEST = 5120 / ZOOM;
 const COPIES = Math.ceil(WIDEST / period) + 1;
 const tiles = (inset ? [0] : Array.from({ length: COPIES }, (_, n) => n)).flatMap((copy) => placed.map(({ n, at }) => ({
-  c: field[at >= 0 ? at : filler(n)]!,
+  c: shows.get(keyOf(...cells[n]!))!,
   copy,
   ghost: false,
   first: copy === 0 && at >= 0,
   x: (cells[n]![0] + copy * HALF_TURN) * STEP,
   y: (cells[n]![1] - copy * HALF_TURN) * STEP,
 })));
-/* In Mapping's pane the field carries on past every border of the pane:
-   tiles round the concepts, only the field going on, never looked up. */
-/* Which concept a tile beyond the field shows: scattered, so no run repeats. */
-const scatter = (d: number, s: number) => (((d * 73856093) ^ (s * 19349663)) >>> 0) % concepts.length;
+/* The river's rows run on above and below the band, never looked up. */
 if (!inset)
   for (let d = 0; d < PERIOD_D * COPIES + 4; d++)
-    for (const s of [-6, -5, -4, -3, -2, -1, ROWS, ROWS + 1, ROWS + 2, ROWS + 3, ROWS + 4, ROWS + 5]) {
+    for (const s of [-1, -2, -3, -4, -5, -6, ROWS, ROWS + 1, ROWS + 2, ROWS + 3, ROWS + 4, ROWS + 5]) {
       if ((s + d) % 2 !== 0) continue;
-      const m = d % PERIOD_D;
-      tiles.push({ c: concepts[scatter(m, s)]!, copy: Math.floor(d / PERIOD_D), ghost: true, first: false, x: ((s + d) / 2) * STEP, y: ((s - d) / 2) * STEP });
+      tiles.push({ c: beyond(d % PERIOD_D, s), copy: Math.floor(d / PERIOD_D), ghost: true, first: false, x: ((s + d) / 2) * STEP, y: ((s - d) / 2) * STEP });
     }
+/* In Mapping's pane the field carries on past every border of the pane:
+   tiles round the concepts, only the field going on, never looked up. */
 if (inset) {
   const taken = new Set(tiles.map((t) => `${t.x},${t.y}`));
   for (let d = -16; d < PERIOD_D + 16; d++)
@@ -172,7 +162,7 @@ if (inset) {
       if ((s + d) % 2 !== 0) continue;
       const x = ((s + d) / 2) * STEP, y = ((s - d) / 2) * STEP;
       if (taken.has(`${x},${y}`)) continue;
-      tiles.push({ c: concepts[scatter(d, s)]!, copy: 0, ghost: true, first: false, x, y });
+      tiles.push({ c: beyond(d, s), copy: 0, ghost: true, first: false, x, y });
     }
 }
 
@@ -192,7 +182,7 @@ const iconOn = { raised: iconAt(TILE_H), flat: iconAt(0.3) };
 /* Painted on the drawing itself, since a tile's copy of it takes no rule
    of the page's styles: a tile's state reaches it only as what it inherits. */
 const paint = {
-  glow: "fill:var(--accent-on-night);opacity:var(--tile-glow,0);transition:opacity 300ms ease-out",
+  glow: "fill:var(--accent-on-night);opacity:var(--tile-glow,0);transition:opacity 300ms var(--ease-state)",
   side: "fill:color-mix(in oklab,#000 25%,var(--color-ivory))",
   face: "--c:color-mix(in oklab,var(--ln-part-light) var(--t),var(--ln-part-dark));fill:var(--c);stroke:var(--c);stroke-width:0.5;stroke-linejoin:round",
   edge: "fill:none;stroke:var(--tile-edge,color-mix(in oklab,#000 45%,transparent));stroke-width:var(--tile-edge-w,0.8);stroke-linejoin:round",
@@ -203,23 +193,27 @@ const page = Astro.locals as { ontologyDrawn?: boolean };
 const draws = !page.ontologyDrawn;
 page.ontologyDrawn = true;
 
-const drawn = [...tiles]
+const sorted = [...tiles]
   .sort((a, b) => k.depthOf([a.x, a.y, 0], P) - k.depthOf([b.x, b.y, 0], P))
   .map((t) => {
     const [x, y] = iso([t.x, t.y, 0]);
-    return { ...t, raised: t.c.by === "provided", at: `translate(${f(x)} ${f(y)})` };
+    return { ...t, px: x, py: y, raised: t.c.by === "provided", at: `translate(${f(x)} ${f(y)})` };
   });
 /* The frame is drawn round the concepts themselves, not the field round them. */
-const ys = drawn.filter((d) => !d.ghost).map((d) => iso([d.x, d.y, 0])[1]), xs0 = drawn.filter((d) => !d.ghost).map((d) => iso([d.x, d.y, 0])[0]);
+const ys = sorted.filter((d) => !d.ghost).map((d) => d.py), xs = sorted.filter((d) => !d.ghost).map((d) => d.px);
 /* Room round the band so no tile, glow or trace is cut by its frame. */
-const X0 = Math.min(...xs0) - (inset ? 90 : 60), Y0 = Math.min(...ys) - (inset ? 80 : 64), H = Math.max(...ys) - Math.min(...ys) + (inset ? 160 : 128);
+const X0 = Math.min(...xs) - (inset ? 90 : 60), Y0 = Math.min(...ys) - (inset ? 80 : 64), H = Math.max(...ys) - Math.min(...ys) + (inset ? 160 : 128);
 /* Mapping's pane shows one full turn of the band, so every tile is always
    in view somewhere as it slides. */
-const W = inset ? Math.max(...xs0) - Math.min(...xs0) + 180 : WIDEST;
+const W = inset ? Math.max(...xs) - Math.min(...xs) + 180 : WIDEST;
+/* Only the tiles the frame can show: every tile drawn costs the page. */
+const REACH = SIZE * 2;
+const drawn = sorted
+  .map((t) => ({ ...t, left: t.px - X0, top: t.py - Y0 }))
+  .filter((t) => t.left > -REACH && t.left < W + REACH && t.top > -REACH && t.top < H + REACH);
 /* The relations' marching dashes repaint whatever they are drawn in on
    every frame, so they are drawn over the tiles in a sheet of their own. */
 const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? undefined : `height:${(H * ZOOM).toFixed(0)}px`, preserveAspectRatio: inset ? "xMidYMid slice" : "xMinYMid slice" };
-const name = (g: string) => groups.find((x) => x.id === g)!.name;
 ---
 
 {/* The shared drawing in a sheet whose state never changes: a style
@@ -245,27 +239,31 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
     </defs>
   </svg>
 )}
-<div class:list={["flow lit-night relative", inset ? "inset" : "river"]} data-flow data-inset={inset || undefined} inert={inset || undefined} data-p={JSON.stringify(P)} data-step={STEP} data-size={SIZE} data-relations={JSON.stringify(relations)} data-about={inset ? undefined : JSON.stringify(Object.fromEntries(concepts.map((c) => [c.id, { name: c.name, is: c.is, by: c.by === "provided" ? c.module ?? c.library : c.by === "missing" ? `built in the application, until ${c.belongs} provides it` : "the product's own" }])))} style={`--period:${(period * ZOOM).toFixed(1)}px;--wide:${(W * ZOOM).toFixed(0)}px;--band:${(H * ZOOM).toFixed(0)}px`}>
+<div class:list={["flow lit-night relative", inset ? "inset" : "river"]} data-flow data-inset={inset || undefined} data-icon-flat={inset ? iconOn.flat : undefined} inert={inset || undefined} data-p={JSON.stringify(P)} data-step={STEP} data-size={SIZE} data-relations={JSON.stringify(relations)} data-about={inset ? undefined : JSON.stringify(Object.fromEntries(concepts.map((c) => [c.id, { name: c.name, is: c.is, by: c.by === "provided" ? c.module ?? c.library : c.by === "missing" ? `built in the application, until ${c.belongs} provides it` : "the product's own" }])))} style={`--period:${(period * ZOOM).toFixed(1)}px;--wide:${(W * ZOOM).toFixed(0)}px;--band:${(H * ZOOM).toFixed(0)}px`}>
   {!inset && <slot />}
   <div class="field">
   <div class="slide">
   <svg class:list={["dg block w-full", { "h-full": inset }]} {...frame} {...(inset ? { "aria-hidden": "true" } : { role: "group", tabindex: 0, "aria-label": "The Ontology: every concept, and how each relates to the rest. Arrow keys move between them." })}>
-    <g transform={`translate(${-X0} ${-Y0})`}>
-        {
-          drawn.map((t) => (
-            <g class:list={["tile", t.c.by]} transform={t.at} data-tile={t.c.id} data-group={t.c.group} data-copy={t.copy} data-ghost={t.ghost || undefined} data-x={t.x} data-y={t.y} {...(t.first && !inset ? { role: "img", "aria-label": `${t.c.name}: ${t.c.is}` } : {})}>
-              <use href={t.raised ? "#fl-raised" : "#fl-flat"} />
-              <g class="icon" transform={t.raised ? iconOn.raised : iconOn.flat}><use href={`#fl-icon-${t.c.id}`} /></g>
-            </g>
-          ))
-        }
-    </g>
+    <g transform={`translate(${-X0} ${-Y0})`} data-tiles></g>
   </svg>
   <svg class:list={["dg trace block w-full", { "h-full": inset }]} {...frame} aria-hidden="true">
     <g transform={`translate(${-X0} ${-Y0})`}><g class="links"></g></g>
   </svg>
   </div>
   </div>
+  {/* Inert until the figure nears the screen, then laid on the field. */}
+  <template data-tiles>
+    <svg>
+      {
+        drawn.map((t) => (
+          <g class:list={["tile", t.c.by]} transform={t.at} data-tile={t.c.id} data-group={t.c.group} data-copy={t.copy} data-ghost={t.ghost || undefined} data-x={t.x} data-y={t.y} data-left={(t.left * (inset ? 1 : ZOOM)).toFixed(0)} {...(t.first && !inset ? { role: "img", "aria-label": `${t.c.name}: ${t.c.is}` } : {})}>
+            <use href={t.raised ? "#fl-raised" : "#fl-flat"} />
+            <g class="icon" transform={t.raised ? iconOn.raised : iconOn.flat}><use href={`#fl-icon-${t.c.id}`} /></g>
+          </g>
+        ))
+      }
+    </svg>
+  </template>
   {!inset && (
     <div class="card k-panel pointer-events-none" data-card hidden aria-hidden="true">
       <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><span class="glyph" data-glyph></span><span data-r="name"></span></span></p>
@@ -296,21 +294,25 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
   .trace { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
   .inset .dg { overflow: hidden; }
   .inset[data-focus] .dg .tile[data-lit="1"] { opacity: 0.6; }
+  /* New code, written into the gap it fills: the product's own tile, in ink. */
+  .dg :global(.written-fill) { fill: color-mix(in oklab, var(--color-ink) 6%, transparent); }
+  .dg :global(.written-edge) { fill: none; stroke: var(--color-ink); stroke-width: 1; stroke-dasharray: 2.5 2; stroke-linejoin: round; }
+  .dg :global(.written-icon) { color: var(--color-ink); }
 
   /* The tiles as Board.astro draws them, painted where they are drawn. */
   .dg .icon { color: color-mix(in oklab, var(--color-ink) 85%, transparent); }
   .dg .tile:not(.provided) .icon { color: var(--color-graphite); }
-  .dg .tile { cursor: default; transition: opacity 300ms var(--ease-glide); }
+  .dg .tile { cursor: default; transition: opacity 300ms var(--ease-state); }
   /* Held by the keyboard, the river marks its tile in gold as a pointer would, never a box round the river. */
   .river .dg:focus-visible { outline: none; }
 
-  /* Pointed at: the rest fades, the related stay, the one pointed at in gold. */
-  /* Only what is pointed at fades the rest; the river's own tour leaves it whole. */
+  /* Pointed at: the rest fades, the related stay, the one pointed at in gold.
+     The river's own tour leaves it whole. */
   [data-focus]:not([data-auto]) .dg .tile:not([data-lit]) { opacity: 0.12; }
   [data-focus]:not([data-auto]) .dg .tile[data-kin]:not([data-lit]) { opacity: 0.42; }
   .dg .tile[data-lit="0"] { --tile-glow: 0.35; --tile-edge: var(--accent-on-night); --tile-edge-w: 1; }
   .dg .tile[data-lit="0"] .icon { color: var(--accent-on-night); }
-  .dg .links :global(path) { fill: none; stroke: color-mix(in oklab, var(--color-ink) 70%, transparent); stroke-width: 1; stroke-dasharray: 2.5 3; stroke-linejoin: round; animation: dg-flow 1.4s linear infinite; }
+  .dg .links :global(path) { fill: none; stroke: color-mix(in oklab, var(--color-graphite) 80%, transparent); stroke-width: 1; stroke-dasharray: 2.5 3; stroke-linejoin: round; animation: dg-flow 1.4s linear infinite; }
   @keyframes dg-flow { to { stroke-dashoffset: -11; } }
 
   /* A river across the whole screen under the opener, its rows running on
@@ -328,34 +330,42 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
   .card .glyph :global(svg) { display: block; width: 1rem; height: 1rem; }
   .card .k-panel-row { padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.25rem; }
   .card .k-panel-head { padding: 0.375rem 0.75rem; }
-  .card .by { font-size: 0.75rem; line-height: 1rem; color: var(--color-graphite); }
-  .card .by { font-family: var(--font-mono); }
+  .card .by { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1rem; color: var(--color-graphite); }
 </style>
 
 <script>
+  import { EASE } from "../lib/motion";
+  import { iso as project, type Projection } from "./iso/iso-kit";
+  import { chainer } from "./ontology-chain";
+
   const NS = "http://www.w3.org/2000/svg";
-  for (const root of document.querySelectorAll<HTMLElement>("[data-flow]")) {
-    const P: { origin: [number, number]; scale: number; azimuth: number; elevation: number } = JSON.parse(root.dataset.p!);
+  /* One beat for every change on the map: a tile dimmed, lit or written, a link drawn. */
+  const BEAT = 300;
+  /* The river on this screen: as wide as the screen at its widest turned, and one turn more to slide into. */
+  const lay = (root: HTMLElement) => {
+    const template = root.querySelector<HTMLTemplateElement>("template[data-tiles]")!;
+    const all = [...template.content.querySelectorAll<SVGGElement>("[data-tile]")];
+    const reach = root.dataset.inset !== undefined ? Infinity : Math.max(screen.width, screen.height, innerWidth) + parseFloat(root.style.getPropertyValue("--period")) + 100;
+    root.querySelector("g[data-tiles]")!.append(...all.filter((t) => Number(t.dataset.left) < reach));
+    template.remove();
+    return all;
+  };
+
+  const start = (root: HTMLElement) => {
+    const all = lay(root);
+    const P: Projection = JSON.parse(root.dataset.p!);
     const relations: { from: string; to: string; label: string }[] = JSON.parse(root.dataset.relations!);
     const tiles = [...root.querySelectorAll<SVGGElement>("[data-tile]")];
     const about: Record<string, { name: string; is: string; by: string }> = JSON.parse(root.dataset.about ?? "{}");
     const card = root.querySelector<HTMLElement>("[data-card]");
     const say = (k: string, v: string) => (root.querySelector<HTMLElement>(`[data-r="${k}"]`)!.textContent = v.charAt(0).toUpperCase() + v.slice(1));
     const links = root.querySelector<SVGGElement>(".links")!;
-    /* The plane's projection, as iso-kit's. */
-    const a = (P.azimuth * Math.PI) / 180, e = (P.elevation * Math.PI) / 180, K = P.scale * Math.sqrt(1.6);
-    const iso = (x: number, y: number, z: number) => [P.origin[0] + (x * Math.sin(a) - y * Math.cos(a)) * K, P.origin[1] + ((x * Math.cos(a) + y * Math.sin(a)) * Math.sin(e) - z * Math.cos(e)) * K];
     const at = (t: SVGGElement) => [Number(t.dataset.x), Number(t.dataset.y)];
-    /* A connection along the plane's two axes, through the gutters between
-       tiles and never across one: the shortest such path, found on a grid of
-       half steps where every tile's middle is a wall, with a turn costing a
-       little and a gutter another connection already took costing more, so
-       connections keep apart. It stays within the band. */
     /* As the boards draw them: on the floor down the middle of the gutters,
        stopping just short of each tile. */
     const UNIT = Number(root.dataset.step) / 2, HALF = Number(root.dataset.size) / 2 + 3, TURN = 4, RIM = 0.5;
     const rowsOf = (u: number, v: number) => (u + v) / 2;
-    const walls = new Set(tiles.map((t) => `${Number(t.dataset.x) / UNIT},${Number(t.dataset.y) / UNIT}`));
+    const walls = new Set(all.map((t) => `${Number(t.dataset.x) / UNIT},${Number(t.dataset.y) / UNIT}`));
     const real = tiles.filter((t) => t.dataset.ghost === undefined);
     const rows = Math.max(...real.map((t) => rowsOf(Number(t.dataset.x) / UNIT, Number(t.dataset.y) / UNIT)));
     /* And within the field's own columns: a column is (u - v) / 2. */
@@ -364,6 +374,11 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
     const [c0, c1] = [Math.min(...cols), Math.max(...cols)];
     let taken = new Map<string, number>();
     const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    /* A connection along the plane's two axes, through the gutters between
+       tiles and never across one: the shortest such path, found on a grid of
+       half steps where every tile's middle is a wall, with a turn costing a
+       little and a gutter another connection already took costing more, so
+       connections keep apart. It stays within the band. */
     const search = (a: [number, number], b: [number, number]) => {
       const pad = 4;
       const [u0, u1] = [Math.min(a[0], b[0]) - pad, Math.max(a[0], b[0]) + pad], [v0, v1] = [Math.min(a[1], b[1]) - pad, Math.max(a[1], b[1]) + pad];
@@ -418,9 +433,15 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
         const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
         return [p[0] + ((q[0] - p[0]) / d) * Math.min(by, d / 2), p[1] + ((q[1] - p[1]) / d) * Math.min(by, d / 2)];
       };
-      pts[0] = step(pts[0]!, pts[1]!, HALF);
-      pts[pts.length - 1] = step(pts.at(-1)!, pts.at(-2)!, HALF);
-      const pt = (p: [number, number]) => iso(p[0], p[1], RIM).map((v) => v!.toFixed(1)).join(" ");
+      /* Each end stops at its tile's edge, out of the tile even where the path turns right beside it. */
+      const end = (p: [number, number], q: [number, number]): [number, number] => {
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        const by = Math.min(HALF, pts.length > 2 ? d - TURN : d / 2);
+        return [p[0] + ((q[0] - p[0]) / d) * by, p[1] + ((q[1] - p[1]) / d) * by];
+      };
+      pts[0] = end(pts[0]!, pts[1]!);
+      pts[pts.length - 1] = end(pts.at(-1)!, pts.at(-2)!);
+      const pt = (p: [number, number]) => project([p[0], p[1], RIM], P).map((v) => v.toFixed(1)).join(" ");
       let d = `M${pt(pts[0]!)}`;
       for (let i = 1; i < pts.length - 1; i++) d += `L${pt(step(pts[i]!, pts[i - 1]!, TURN))}Q${pt(pts[i]!)} ${pt(step(pts[i]!, pts[i + 1]!, TURN))}`;
       d += `L${pt(pts.at(-1)!)}`;
@@ -428,43 +449,70 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
       path.setAttribute("d", d);
       links.append(path);
     };
-    const line = route;
     if (root.dataset.inset !== undefined) {
       const tileOf = new Map(tiles.filter((t) => t.dataset.ghost === undefined).map((t) => [t.dataset.tile!, t]));
-      const neighbours = new Map<string, string[]>();
-      for (const r of relations) {
-        neighbours.set(r.from, [...(neighbours.get(r.from) ?? []), r.to]);
-        neighbours.set(r.to, [...(neighbours.get(r.to) ?? []), r.from]);
-      }
-      /* As the frontmatter's chain, over the concepts in the pane. */
-      const chain = (ids: Set<string>, has: (id: string) => boolean) => {
-        const joined = new Set<string>(), edges: [string, string][] = [];
-        const want = [...ids].filter(has);
-        if (want.length) joined.add(want[0]!);
-        while (want.some((x) => !joined.has(x))) {
-          const prev = new Map<string, string | null>([...joined].map((x) => [x, null]));
-          const queue = [...joined];
-          let hit: string | null = null;
-          while (queue.length && !hit) {
-            const x = queue.shift()!;
-            for (const y of neighbours.get(x) ?? []) {
-              if (prev.has(y) || !has(y)) continue;
-              prev.set(y, x);
-              if (ids.has(y)) { hit = y; break; }
-              queue.push(y);
-            }
-          }
-          if (!hit) break;
-          for (let y: string = hit; prev.get(y); y = prev.get(y)!) { edges.push([prev.get(y)!, y]); joined.add(y); }
-        }
-        return { joined, edges };
+      const chain = chainer(relations);
+      /* New code fills a gap in the field: a tile of the product's own,
+         drawn in ink beside what it reaches, or in the middle of the pane
+         where it reaches nothing. */
+      const flat = document.getElementById("fl-flat")!.getAttribute("d")!;
+      const at = new Map(tiles.map((t) => [`${t.dataset.x},${t.dataset.y}`, t]));
+      const S = Number(root.dataset.step);
+      let fresh: SVGGElement | null = null, gap: SVGGElement | null = null, written = 0;
+      const unwrite = () => {
+        const f = fresh;
+        f?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: BEAT, easing: EASE.state, fill: "forwards" }).finished.then(() => f.remove(), () => {});
+        gap?.style.removeProperty("opacity");
+        fresh = gap = null;
       };
-      /* The old map's names for what the Ontology calls otherwise. */
-      const alias: Record<string, string> = { spec: "api-blueprint", client: "zod-schema", shape: "json-shape", handler: "dependency", notification: "email", audit: "log" };
+      const middle = (t: SVGGElement) => {
+        const b = root.getBoundingClientRect(), r = t.getBoundingClientRect();
+        return Math.hypot(r.left + r.width / 2 - (b.left + b.width / 2), r.top + r.height / 2 - (b.top + b.height / 2));
+      };
+      /* In clear view: inside the pane's faded borders. */
+      const clear = (t: SVGGElement) => {
+        const b = root.getBoundingClientRect(), r = t.getBoundingClientRect();
+        return r.left > b.left + 48 && r.right < b.right - 48 && r.top > b.top + 48 && r.bottom < b.bottom - 48;
+      };
+      /* A gap beside what it reaches, or else nearest where its thing lives,
+         never one of the last two written. */
+      let recent: SVGGElement[] = [];
+      const gapFor = (lit: SVGGElement[], home: [SVGGElement, number][]) => {
+        const free = (u: SVGGElement | undefined): u is SVGGElement => !!u && !u.hasAttribute("data-lit") && !recent.includes(u) && clear(u);
+        const beside = lit.flatMap((t) => [[S, 0], [-S, 0], [0, S], [0, -S]].map(([a, b]) => at.get(`${Number(t.dataset.x) + a!},${Number(t.dataset.y) + b!}`))).filter(free);
+        const weight = home.reduce((sum, [, w]) => sum + w, 0);
+        const [hx, hy] = weight
+          ? [home.reduce((sum, [t, w]) => sum + Number(t.dataset.x) * w, 0) / weight, home.reduce((sum, [t, w]) => sum + Number(t.dataset.y) * w, 0) / weight]
+          : [0, 0];
+        const far = (u: SVGGElement) => (weight ? Math.hypot(Number(u.dataset.x) - hx, Number(u.dataset.y) - hy) : middle(u));
+        const own = new Set(home.map(([t]) => t));
+        const pool = beside.length ? beside : tiles.filter((u) => free(u) && !own.has(u));
+        const into = pool.reduce((p, q) => (far(q) < far(p) ? q : p));
+        recent = [into, ...recent].slice(0, 2);
+        return into;
+      };
+      const write = (into: SVGGElement, icon: string) => {
+        gap = into;
+        into.style.opacity = "0";
+        const g = document.createElementNS(NS, "g");
+        const id = `fl-reveal-${++written}`;
+        g.setAttribute("class", "written");
+        g.setAttribute("transform", into.getAttribute("transform")!);
+        g.innerHTML = `<mask id="${id}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="120" height="120"><path d="${flat}" pathLength="1" fill="none" stroke="#fff" stroke-width="8"/></mask><path class="written-fill" d="${flat}"/><path class="written-edge" d="${flat}" mask="url(#${id})"/><g class="written-icon" transform="${root.dataset.iconFlat}">${icon ? `<use href="#${icon}"/>` : ""}</g>`;
+        into.parentNode!.append(g);
+        g.querySelector("mask path")!.animate([{ strokeDasharray: "0 1" }, { strokeDasharray: "1 0" }], { duration: 450, delay: BEAT / 2, easing: EASE.draw, fill: "both" });
+        for (const part of g.querySelectorAll(".written-fill, .written-icon")) part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: BEAT, delay: BEAT / 2 + 300, easing: EASE.state, fill: "both" });
+        fresh = g;
+      };
+      /* The links come in with the tiles they join. */
+      const arrive = () => links.animate([{ opacity: 0 }, { opacity: 1 }], { duration: BEAT, delay: BEAT / 2, easing: EASE.state, fill: "backwards" });
       root.addEventListener("ontology:focus", (e) => {
-        const ids = new Set((e as CustomEvent<string[]>).detail.map((x) => alias[x] ?? x));
-        root.toggleAttribute("data-focus", ids.size > 0);
+        const { reaches, written: icon, near } = (e as CustomEvent<{ reaches: string[]; written: string | null; near: [string, number][] }>).detail;
+        const isNew = icon !== null;
+        const ids = new Set(reaches);
+        root.toggleAttribute("data-focus", ids.size > 0 || isNew);
         links.replaceChildren();
+        unwrite();
         taken = new Map();
         const { joined, edges } = chain(ids, (id) => tileOf.has(id));
         const via = new Set([...joined].filter((x) => !ids.has(x)));
@@ -472,9 +520,16 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
           const id = t.dataset.tile!;
           t.dataset.ghost === undefined && ids.has(id) ? t.setAttribute("data-lit", "0") : t.dataset.ghost === undefined && via.has(id) ? t.setAttribute("data-lit", "1") : t.removeAttribute("data-lit");
         }
-        for (const [x, y] of edges) line(tileOf.get(x)!, tileOf.get(y)!);
+        for (const [x, y] of edges) route(tileOf.get(x)!, tileOf.get(y)!);
+        if (!isNew) return arrive();
+        const lit = tiles.filter((t) => t.getAttribute("data-lit") === "0");
+        const into = gapFor(lit, near.map(([x, w]) => [tileOf.get(x), w] as const).filter((h): h is [SVGGElement, number] => !!h[0]));
+        write(into, icon);
+        const apart = (t: SVGGElement) => Math.hypot(Number(t.dataset.x) - Number(into.dataset.x), Number(t.dataset.y) - Number(into.dataset.y));
+        if (lit.length) route(into, lit.reduce((p, q) => (apart(q) < apart(p) ? q : p)));
+        arrive();
       });
-      continue;
+      return;
     }
 
     const window_ = root.querySelector<HTMLElement>(".field")!;
@@ -546,13 +601,14 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
     /* At rest the river shows a concept of its own every few seconds, near
        its middle; pointing at a tile takes over, and leaving hands it back. */
     let user = false, seen = false;
-    const degree = (id: string) => relations.filter((r) => r.from === id || r.to === id).length;
+    const degree = new Map<string, number>();
+    for (const r of relations) for (const id of [r.from, r.to]) degree.set(id, (degree.get(id) ?? 0) + 1);
     const tour = () => {
       if (user || !seen) return;
       const w = window_.getBoundingClientRect();
       const pick = real.filter((u) => {
         const r = u.getBoundingClientRect();
-        return degree(u.dataset.tile!) >= 3 && r.left > w.left + w.width * 0.25 && r.right < w.left + w.width * 0.6 && clear(u) && u !== shown;
+        return (degree.get(u.dataset.tile!) ?? 0) >= 3 && r.left > w.left + w.width * 0.25 && r.right < w.left + w.width * 0.6 && clear(u) && u !== shown;
       });
       if (pick.length) focus(pick[Math.floor(Math.random() * pick.length)]!, true);
     };
@@ -635,5 +691,18 @@ const name = (g: string) => groups.find((x) => x.id === g)!.name;
         focus(user ? held : null);
       });
     }
-  }
+  };
+
+  /* The tiles are drawn only as the figure nears the screen, a screen ahead. */
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        near.unobserve(e.target);
+        start(e.target as HTMLElement);
+      }
+    },
+    { rootMargin: "100% 0px" },
+  );
+  for (const root of document.querySelectorAll<HTMLElement>("[data-flow]")) near.observe(root);
 </script>

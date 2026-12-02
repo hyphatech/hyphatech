@@ -14,7 +14,7 @@ const icons = { Factory, Language: Braces, Components: Blocks, Ontology: Network
 const base = baseOf();
 const baseSides = litSides(k.ringOf({ x: -64, y: -64, w: 128, d: 128, r: 4 }, 8), -4, 0, P);
 const tool = k.cylinder(0, 0, R, 0, T, P, 48);
-const icon = iconMatrix({ at: [0, 0, T], size: R * 2, icon: "sparkles" });
+const icon = iconMatrix({ at: [0, 0, T], size: R * 2 });
 const corners: k.Point3[] = [[-64, -64, 0], [64, 64, -4], [-48, -48, T]];
 const ys = corners.map((c) => pointOf(c)[1]);
 const top = Math.floor(Math.min(...ys)) - 4;

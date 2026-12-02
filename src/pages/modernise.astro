@@ -335,7 +335,7 @@ const hero: [string, string] = ["Modernise the system", "your business runs on."
   assembleMaps();
   arriveOnView();
 
-    const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-step-link]")];
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-step-link]")];
   const watch = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {

@@ -2,23 +2,9 @@
 import Check from "@lucide/astro/icons/check";
 import Demo from "./Demo.astro";
 import MappingFigure from "./MappingFigure.astro";
-import { runSteps } from "../content/screens";
+import { stepChapters } from "../content/screens";
+import type { Step } from "../content/factory";
 
-const part: Record<string, [string, number][]> = {
-  Intent: [...runSteps.intent, ...runSteps.prd],
-  Scaffold: runSteps.scaffold,
-  Composition: runSteps.composition,
-  Validation: runSteps.validation,
-  Release: runSteps.release,
-};
-
-interface Step {
-  title: string;
-  claim: string;
-  body: string;
-  gives: string[];
-  link?: { text: string; href: string };
-}
 interface Props {
   steps: Step[];
 }
@@ -28,7 +14,7 @@ const two = (n: number) => String(n).padStart(2, "0");
 const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
 ---
 
-<div class="threaded">
+<div class="threaded relative mt-12">
   <ol class="relative grid gap-12 md:gap-16">
     {
       steps.map((st, i) => (
@@ -45,16 +31,16 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
               {st.title === "Mapping" ? (
                 <MappingFigure />
               ) : (
-                <Demo bare label={`${st.title}: ${st.claim}`} chapters={[{ title: st.title, frames: part[st.title] ?? [] }]} />
+                <Demo bare label={`${st.title}: ${st.claim}`} chapters={[{ title: st.title, frames: stepChapters[st.title] ?? [] }]} />
               )}
             </div>
             <div class="words mt-6 max-w-2xl">
               <p class="text-graphite">
-                {st.link && st.body.includes(st.link.text) ? (
+                {st.link ? (
                   <>
-                    {st.body.split(st.link.text)[0]}
+                    {st.body.slice(0, st.body.indexOf(st.link.text))}
                     <a href={st.link.href} class="link">{st.link.text}</a>
-                    {st.body.split(st.link.text).slice(1).join(st.link.text)}
+                    {st.body.slice(st.body.indexOf(st.link.text) + st.link.text.length)}
                   </>
                 ) : (
                   st.body
@@ -79,8 +65,6 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
 </div>
 
 <style>
-  .threaded { position: relative; margin-top: 3rem; }
-
   .shot { transition: filter 500ms var(--ease-state); }
   .words { transition: opacity 500ms var(--ease-state); }
   .step[data-on] .index { color: var(--accent-on-night); }

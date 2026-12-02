@@ -19,6 +19,7 @@ import Vaults from "../components/Vaults.astro";
 import Autonomy from "../components/Autonomy.astro";
 import Presets from "../components/Presets.astro";
 import Points from "../components/Points.astro";
+import Grounds from "../components/Grounds.astro";
 import { hafWays } from "../content/ways";
 import { held, record, screen, solved, steps, vaults } from "../content/factory";
 
@@ -56,12 +57,7 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
         ))
       }
     </Fragment>
-    <div slot="ground" class="grounds" aria-hidden="true">
-      <div data-ground="overhead"></div>
-      <div data-ground="lit"></div>
-      <div data-ground="mirrored"></div>
-      <div data-ground="horizon"></div>
-    </div>
+    <Grounds slot="ground" />
     <div slot="after" id="showcase" class="scroll-mt-8">
       <Demo label="A session of Hypha Autonomous Factory, from a request to a released change." />
     </div>
@@ -90,12 +86,7 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
   </Section>
 
   <Section arrive id="steps" rail="Six steps" class="theme-ember isolate overflow-hidden" grain>
-    <div slot="ground" class="grounds step-grounds" data-chapter="overhead" aria-hidden="true">
-      <div data-ground="overhead"></div>
-      <div data-ground="lit"></div>
-      <div data-ground="mirrored"></div>
-      <div data-ground="horizon"></div>
-    </div>
+    <Grounds slot="ground" class="step-grounds" chapter="overhead" />
     <Opener title="Six steps.">
       It begins by settling your requirements, question by question, until
       nothing is left to guess. Once you agree, the Factory runs the rest.
@@ -147,12 +138,7 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
   </Section>
 
   <Section arrive id="inside" rail="Under the hood" class="theme-ember isolate overflow-hidden" grain>
-    <div slot="ground" class="grounds hood-grounds" data-chapter="overhead" aria-hidden="true">
-      <div data-ground="overhead"></div>
-      <div data-ground="lit"></div>
-      <div data-ground="mirrored"></div>
-      <div data-ground="horizon"></div>
-    </div>
+    <Grounds slot="ground" class="hood-grounds" chapter="overhead" />
     <Opener title="Under the hood.">
       Models write the code. The difference is in the design decisions around them.
     </Opener>
@@ -174,9 +160,9 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
     <div class="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
       <div>
         <Opener title={["Less spent.", "A higher bar."]}>
-          A program does everything it can,
-          the right model does the rest, and work already proven
-          is never paid for twice. Faster, cheaper, and built to last.
+          A program does everything it can, the right model does the
+          rest, and work already proven is never paid for twice. Faster,
+          cheaper, and built to last.
         </Opener>
       </div>
       <ul class="grid gap-4 sm:grid-cols-2">
@@ -197,14 +183,13 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
   </Section>
 
   <Section arrive id="record" rail="Every run on the record" class="theme-ember overflow-hidden" grain>
-      <Opener title="Every run on the record.">
-        A complete audit trail that nobody can quietly rewrite. Every
-        attempt, verdict and refusal is kept
-        with its reason, and run after run it adds up to a clear view of
-        cost, speed and quality.
-      </Opener>
-      <div class="mt-12"><RunChart /></div>
-      <Points points={record} class={`mt-16 ${row} [&>li]:border-t [&>li]:border-rule [&>li]:pt-6`} />
+    <Opener title="Every run on the record.">
+      A complete audit trail that nobody can quietly rewrite. Every
+      attempt, verdict and refusal is kept with its reason, and run after
+      run it adds up to a clear view of cost, speed and quality.
+    </Opener>
+    <div class="mt-12"><RunChart /></div>
+    <Points points={record} class={`mt-16 ${row} [&>li]:border-t [&>li]:border-rule [&>li]:pt-6`} />
   </Section>
 
   <Closing paths={hafWays} />
@@ -217,30 +202,27 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
   riseNumbers();
   arriveOnView();
 
-  const grounds = document.querySelector<HTMLElement>(".grounds");
-  if (grounds) {
-    const of: Record<string, string> = { Decisions: "overhead", PRD: "lit", Build: "mirrored", Release: "horizon" };
-    const set = (chapter: string) => (grounds.dataset.chapter = of[chapter] ?? "ember");
-    set(document.querySelector(".demo .tab[aria-current]")?.getAttribute("aria-label") ?? "");
-    document.querySelector("#top .demo")?.addEventListener("haf:frame", (e) => set((e as CustomEvent<{ chapter: string }>).detail.chapter));
+  const grounds = document.querySelector<HTMLElement>("#top .grounds");
+  const demo = document.querySelector("#top .demo");
+  if (grounds && demo) {
+    const of: Record<string, string> = { Intent: "overhead", Sign: "lit", Build: "mirrored", Release: "horizon" };
+    const set = (chapter = "") => (grounds.dataset.chapter = of[chapter] ?? "ember");
+    set(demo.querySelector(".tab[aria-current]")?.getAttribute("aria-label") ?? undefined);
+    demo.addEventListener("haf:frame", (e) => set((e as CustomEvent<{ chapter: string }>).detail.chapter));
   }
 
   const hood = document.querySelector<HTMLElement>(".hood-grounds");
   const marks = [...document.querySelectorAll<HTMLElement>("#inside .decision > .mark")];
   if (hood && marks.length && !reducedMotion.matches) {
-    const light = ["overhead", "lit", "ember", "mirrored", "horizon"];
+    const light = ["overhead", "lit", "ember"];
     let at = -1;
-    const draw = () => {
+    onScroll(() => {
       const y = innerHeight * 0.6;
-      let on = 0;
-      marks.forEach((m, i) => {
-        if (m.getBoundingClientRect().top <= y) on = i;
-      });
+      const on = Math.max(0, marks.findLastIndex((m) => m.getBoundingClientRect().top <= y));
       if (on === at) return;
       at = on;
-      hood.dataset.chapter = light[on % light.length]!;
-    };
-    onScroll(draw);
+      hood.dataset.chapter = light[on]!;
+    });
   }
 </script>
 

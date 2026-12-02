@@ -7,8 +7,10 @@ import type { Scene } from "./decisions-geometry";
 import "./iso/lit.css";
 
 /* Links run just over the base, along its grid lines. */
-const on = (...points: [number, number][]) => points.map(([x, y]) => [x, y, 0.5] as [number, number, number]);
-const line = (...points: [number, number][]) => { const p = on(...points); return { from: p[0]!, via: p.slice(1, -1), to: p[p.length - 1]! }; };
+const line = (...points: [number, number][]) => {
+  const p = points.map(([x, y]): [number, number, number] => [x, y, 0.5]);
+  return { from: p[0]!, via: p.slice(1, -1), to: p.at(-1)! };
+};
 
 const cards: { title: string; body: string; scene: Scene }[] = [
   {
@@ -66,13 +68,12 @@ const cards: { title: string; body: string; scene: Scene }[] = [
     },
   },
 ];
-
 ---
 
 <ul class="decisions lit-night">
   {
     cards.map((c, i) => (
-      <li data-arrive-item data-arrive-parts class:list={["decision", { flip: Math.floor(i / 2) % 2 === 1, right: i % 2 === 1 }]} style={`--row:${Math.floor(i / 2) + 1};--one:${i + 1}`}>
+      <li data-arrive-item data-arrive-parts class:list={["decision", { right: i % 2 === 1 }]} style={`--one:${i + 1}`}>
         <span class="mark" aria-hidden="true"></span>
         <div class="stage" aria-hidden="true" data-arrive-box>
           <Board scene={c.scene} n={i} />

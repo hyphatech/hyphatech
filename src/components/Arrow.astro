@@ -1,15 +1,14 @@
 ---
-import ArrowLeft from "@lucide/astro/icons/arrow-left";
 import ArrowRight from "@lucide/astro/icons/arrow-right";
 import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
 import Icon from "./Icon.astro";
 
 interface Props {
-  way: "on" | "back" | "out";
+  way: "on" | "out";
   class?: string;
 }
 
-const GLYPH = { on: ArrowRight, back: ArrowLeft, out: ArrowUpRight } as const;
+const GLYPH = { on: ArrowRight, out: ArrowUpRight } as const;
 
 const { way, class: className } = Astro.props;
 ---

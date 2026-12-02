@@ -1,19 +1,19 @@
 ---
 import { Code } from "astro:components";
-import Base from "../../layouts/Base.astro";
-import TitleBand from "../../components/TitleBand.astro";
-import Section from "../../components/Section.astro";
-import Closing from "../../components/Closing.astro";
-import Arrow from "../../components/Arrow.astro";
-import { components, install, opamUrl, repoUrl, type Component } from "../../content/components";
-import Icon from "../../components/Icon.astro";
+import Base from "@layouts/Base.astro";
+import TitleBand from "@components/TitleBand.astro";
+import Section from "@components/Section.astro";
+import Closing from "@components/Closing.astro";
+import Arrow from "@components/Arrow.astro";
+import { components, install, opamUrl, repoUrl, type Component } from "@content/components";
+import Icon from "@components/Icon.astro";
 import CodeXml from "@lucide/astro/icons/code-xml";
 import BookOpen from "@lucide/astro/icons/book-open";
 import Tag from "@lucide/astro/icons/tag";
 import Layers from "@lucide/astro/icons/layers";
-import { groups, things } from "../../content/ontology";
-import { codeTheme } from "../../lib/code-theme";
-import { organization } from "../../lib/schema";
+import { groups, things } from "@content/ontology";
+import { codeTheme } from "@lib/code-theme";
+import { organization } from "@lib/schema";
 
 export function getStaticPaths() {
   return components.map((c) => ({ params: { slug: c.slug }, props: { c } }));
@@ -128,32 +128,32 @@ const code = "rounded-panel border border-rule p-5 text-sm overflow-x-auto";
       <div class="min-w-0 max-w-3xl space-y-4">
         <p class="text-graphite">From <a href="https://open-opam.org/" target="_blank" rel="noopener" class="link-inline">open-opam</a>, on OCaml 5.5 or later:</p>
         <Code code={install(c)} lang="shellscript" theme={codeTheme} class={code} />
-        <p class=" text-graphite">Then in your <code class="font-mono text-sm text-ink">dune</code> file:</p>
+        <p class="text-graphite">Then in your <code class="font-mono text-sm text-ink">dune</code> file:</p>
         <Code code={c.dune} lang="lisp" theme={codeTheme} class={code} />
       </div>
     </div>
   </Section>
 
   <Section id="in-code" rail="In code">
-      <div class={row}>
-        <h2 class="t-label leading-6 text-graphite">In code</h2>
-        <ol class="min-w-0 max-w-3xl space-y-10">
-          {
-            c.snippets.map((s) => (
-              <li class="space-y-4">
-                <p class=" text-graphite">{s.caption}</p>
-                <Code code={s.code} lang={s.lang} theme={codeTheme} class={code} />
-              </li>
-            ))
-          }
-        </ol>
-      </div>
+    <div class={row}>
+      <h2 class="t-label leading-6 text-graphite">In code</h2>
+      <ol class="min-w-0 max-w-3xl space-y-10">
+        {
+          c.snippets.map((s) => (
+            <li class="space-y-4">
+              <p class="text-graphite">{s.caption}</p>
+              <Code code={s.code} lang={s.lang} theme={codeTheme} class={code} />
+            </li>
+          ))
+        }
+      </ol>
+    </div>
   </Section>
 
   <Closing />
 </Base>
 
 <script>
-  import { arriveOnView } from "../../lib/reveal";
+  import { arriveOnView } from "@lib/reveal";
   arriveOnView();
 </script>

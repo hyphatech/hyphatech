@@ -20,7 +20,7 @@ export interface Bound { x: number; y: number; w: number; d: number }
 export interface Scene { tiles: Tile[]; links: Link[]; bound?: Bound }
 
 const at = (p: Point3) => k.iso(p, P);
-const depth = ([x, y, z]: Point3) => k.depthOf([x, y, z], P);
+const depth = (p: Point3) => k.depthOf(p, P);
 const path = (points: Point3[]) => k.pathOf(points.map(at));
 
 export const SIZE = 28;
@@ -28,7 +28,7 @@ export const TILE_H = 3;
 export const tilePlan = ({ at: [x, y], size = SIZE }: Tile) => ({ x: x - size / 2, y: y - size / 2, w: size, d: size, r: 2.5 });
 export const tileOf = (tile: Tile) => k.slabOf(tilePlan(tile), tile.at[2] - TILE_H, TILE_H, P, 4, 0);
 /* A 24-unit icon laid flat on a tile's top, square to the viewer. */
-export const iconMatrix = ({ at: [x, y, z], size = SIZE }: Tile) => {
+export const iconMatrix = ({ at: [x, y, z], size = SIZE }: Pick<Tile, "at" | "size">) => {
   const s = (size * 0.62) / 24 / Math.SQRT2;
   const [ox, oy] = at([x, y, z]);
   const [ax, ay] = at([x + s, y - s, z]);

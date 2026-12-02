@@ -34,13 +34,12 @@ const things = [
 ].map((t) => {
   const [x, y, z] = t.at;
   const plan = { x: x - S / 2, y: y - S / 2, w: S, d: S, r: 3 };
-  const front = pointOf([x + S / 2, y + S / 2, 0]);
   return {
     ...t,
     paths: k.slabOf(plan, 0, z, P, 4, 0),
     sides: litSides(k.ringOf(plan, 8), 0, z, P),
-    mark: iconMatrix({ at: t.at, size: S, icon: "globe" }),
-    label: front,
+    mark: iconMatrix({ at: t.at, size: S }),
+    label: pointOf([x + S / 2, y + S / 2, 0]),
   };
 });
 const ordered = [...things].sort((a, b) => k.depthOf(a.at, P) - k.depthOf(b.at, P));
@@ -162,7 +161,6 @@ const SHOWN = 7;
 <script>
   import { reducedMotion, onceVisible, whileVisible } from "../lib/motion";
 
-  /* The map drawn once with care; then the changes land, fast. */
   const DRAW = 0.9;
   const EVERY = 0.7;
   const CHECK = 0.4;

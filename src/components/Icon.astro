@@ -1,25 +1,17 @@
 ---
 import type { AstroComponent } from "@lucide/astro";
 
-/* The stroke is scaled by the size, so every icon draws the same 1.35px
-   line; `cap`, as tall as the capitals, holds 2.25px beside the slab. */
+/* The stroke is scaled by the size, so every icon draws the same 1.35px line. */
 interface Props {
   icon: AstroComponent;
-  size?: "sm" | "md" | "cap";
+  size?: "sm" | "md";
   class?: string;
 }
 
 const ICON_PX = { sm: 16, md: 20 } as const;
 const LINE_PX = 1.35;
-const CAP_LINE_PX = 2.25;
 
 const { icon: Drawn, size = "sm", class: className } = Astro.props;
 ---
 
-{
-  size === "cap" ? (
-    <Drawn size={24} stroke-width={CAP_LINE_PX} aria-hidden="true" class:list={["size-[0.8em] shrink-0 [&_*]:[vector-effect:non-scaling-stroke]", className]} />
-  ) : (
-    <Drawn size={ICON_PX[size]} stroke-width={(LINE_PX * 24) / ICON_PX[size]} aria-hidden="true" class:list={["shrink-0", className]} />
-  )
-}
+<Drawn size={ICON_PX[size]} stroke-width={(LINE_PX * 24) / ICON_PX[size]} aria-hidden="true" class:list={["shrink-0", className]} />
