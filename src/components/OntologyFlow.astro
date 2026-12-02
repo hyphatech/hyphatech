@@ -134,11 +134,8 @@ const beyond = (d: number, s: number) => {
 };
 const placed = cells.map((_, n) => ({ n, at: atCell[n]! })).filter((x) => !inset || x.at >= 0);
 const period = iso([(PERIOD_D / 2) * STEP, -(PERIOD_D / 2) * STEP, 0])[0] - iso([0, 0, 0])[0];
-/* The river at one tile size on any screen: drawn wide enough for the widest,
-   in as many turns as that takes, plus one to slide into. */
-const WIDEST = 5120 / ZOOM;
-const COPIES = Math.ceil(WIDEST / period) + 1;
-const tiles = (inset ? [0] : Array.from({ length: COPIES }, (_, n) => n)).flatMap((copy) => placed.map(({ n, at }) => ({
+/* One turn of the river: the page lays it as many times as the screen needs. */
+const tiles = [0].flatMap((copy) => placed.map(({ n, at }) => ({
   c: shows.get(keyOf(...cells[n]!))!,
   copy,
   ghost: false,
@@ -148,7 +145,7 @@ const tiles = (inset ? [0] : Array.from({ length: COPIES }, (_, n) => n)).flatMa
 })));
 /* The river's rows run on above and below the band, never looked up. */
 if (!inset)
-  for (let d = 0; d < PERIOD_D * COPIES + 4; d++)
+  for (let d = 0; d < PERIOD_D; d++)
     for (const s of [-1, -2, -3, -4, -5, -6, ROWS, ROWS + 1, ROWS + 2, ROWS + 3, ROWS + 4, ROWS + 5]) {
       if ((s + d) % 2 !== 0) continue;
       tiles.push({ c: beyond(d % PERIOD_D, s), copy: Math.floor(d / PERIOD_D), ghost: true, first: false, x: ((s + d) / 2) * STEP, y: ((s - d) / 2) * STEP });
@@ -205,12 +202,12 @@ const ys = sorted.filter((d) => !d.ghost).map((d) => d.py), xs = sorted.filter((
 const X0 = Math.min(...xs) - (inset ? 90 : 60), Y0 = Math.min(...ys) - (inset ? 80 : 64), H = Math.max(...ys) - Math.min(...ys) + (inset ? 160 : 128);
 /* Mapping's pane shows one full turn of the band, so every tile is always
    in view somewhere as it slides. */
-const W = inset ? Math.max(...xs) - Math.min(...xs) + 180 : WIDEST;
+const W = inset ? Math.max(...xs) - Math.min(...xs) + 180 : period + 120;
 /* Only the tiles the frame can show: every tile drawn costs the page. */
 const REACH = SIZE * 2;
 const drawn = sorted
   .map((t) => ({ ...t, left: t.px - X0, top: t.py - Y0 }))
-  .filter((t) => t.left > -REACH && t.left < W + REACH && t.top > -REACH && t.top < H + REACH);
+  .filter((t) => (!inset || (t.left > -REACH && t.left < W + REACH)) && t.top > -REACH && t.top < H + REACH);
 /* The relations' marching dashes repaint whatever they are drawn in on
    every frame, so they are drawn over the tiles in a sheet of their own. */
 const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? undefined : `height:${(H * ZOOM).toFixed(0)}px`, preserveAspectRatio: inset ? "xMidYMid slice" : "xMinYMid slice" };
@@ -239,7 +236,7 @@ const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? u
     </defs>
   </svg>
 )}
-<div class:list={["flow lit-night relative", inset ? "inset" : "river"]} data-flow data-inset={inset || undefined} data-icon-flat={inset ? iconOn.flat : undefined} inert={inset || undefined} data-p={JSON.stringify(P)} data-step={STEP} data-size={SIZE} data-relations={JSON.stringify(relations)} data-about={inset ? undefined : JSON.stringify(Object.fromEntries(concepts.map((c) => [c.id, { name: c.name, is: c.is, by: c.by === "provided" ? c.module ?? c.library : c.by === "missing" ? `built in the application, until ${c.belongs} provides it` : "the product's own" }])))} style={`--period:${(period * ZOOM).toFixed(1)}px;--wide:${(W * ZOOM).toFixed(0)}px;--band:${(H * ZOOM).toFixed(0)}px`}>
+<div class:list={["flow lit-night relative", inset ? "inset" : "river"]} data-flow data-inset={inset || undefined} data-icon-flat={inset ? iconOn.flat : undefined} inert={inset || undefined} data-p={JSON.stringify(P)} data-step={STEP} data-size={SIZE} data-relations={JSON.stringify(relations)} data-turn={inset ? undefined : period} data-shift={inset ? undefined : HALF_TURN * STEP} data-about={inset ? undefined : JSON.stringify(Object.fromEntries(concepts.map((c) => [c.id, { name: c.name, is: c.is, by: c.by === "provided" ? c.module ?? c.library : c.by === "missing" ? `built in the application, until ${c.belongs} provides it` : "the product's own" }])))} style={`--period:${(period * ZOOM).toFixed(1)}px;--wide:${(W * ZOOM).toFixed(0)}px;--band:${(H * ZOOM).toFixed(0)}px`}>
   {!inset && <slot />}
   <div class="field">
   <div class="slide">
@@ -256,7 +253,7 @@ const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? u
     <svg>
       {
         drawn.map((t) => (
-          <g class:list={["tile", t.c.by]} transform={t.at} data-tile={t.c.id} data-group={t.c.group} data-copy={t.copy} data-ghost={t.ghost || undefined} data-x={t.x} data-y={t.y} data-left={(t.left * (inset ? 1 : ZOOM)).toFixed(0)} {...(t.first && !inset ? { role: "img", "aria-label": `${t.c.name}: ${t.c.is}` } : {})}>
+          <g class:list={["tile", t.c.by]} transform={t.at} data-tile={t.c.id} data-group={t.c.group} data-copy={t.copy} data-ghost={t.ghost || undefined} data-x={t.x} data-y={t.y} {...(t.first && !inset ? { role: "img", "aria-label": `${t.c.name}: ${t.c.is}` } : {})}>
             <use href={t.raised ? "#fl-raised" : "#fl-flat"} />
             <g class="icon" transform={t.raised ? iconOn.raised : iconOn.flat}><use href={`#fl-icon-${t.c.id}`} /></g>
           </g>
@@ -341,13 +338,62 @@ const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? u
   const NS = "http://www.w3.org/2000/svg";
   /* One beat for every change on the map: a tile dimmed, lit or written, a link drawn. */
   const BEAT = 300;
-  /* The river on this screen: as wide as the screen at its widest turned, and one turn more to slide into. */
+  /* The river is one turn, laid end to end as many times as the screen
+     needs and one more to slide into: as it slides one turn left and back,
+     the turn leaving at the left is the one coming in at the right. The
+     turns laid at the start are the river itself; a window opened wider
+     later has turns laid on as the field going on, never lit, looked up or
+     walked to, and taken away as it closes. */
+  const turns = (root: HTMLElement, wide: number) => Math.ceil((wide + 100) / parseFloat(root.style.getPropertyValue("--period"))) + 1;
+  const stamp = (root: HTMLElement, turn: SVGGElement[], n: number, far: boolean) => {
+    const step = Number(root.dataset.turn), shift = Number(root.dataset.shift);
+    return turn.map((t) => {
+      const c = t.cloneNode(true) as SVGGElement, m = t.transform.baseVal.getItem(0).matrix;
+      c.setAttribute("transform", `translate(${(m.e + n * step).toFixed(1)} ${m.f.toFixed(1)})`);
+      if (far) {
+        for (const a of ["data-tile", "data-copy", "data-x", "data-y", "role", "aria-label"]) c.removeAttribute(a);
+        c.dataset.far = String(n);
+      } else {
+        c.dataset.copy = String(n);
+        c.dataset.x = String(Number(t.dataset.x) + n * shift);
+        c.dataset.y = String(Number(t.dataset.y) - n * shift);
+        if (n > 0) { c.removeAttribute("role"); c.removeAttribute("aria-label"); }
+      }
+      return c;
+    });
+  };
+  const span = (root: HTMLElement, n: number) => {
+    const width = n * Number(root.dataset.turn) + 120;
+    for (const svg of root.querySelectorAll<SVGSVGElement>(".field svg")) {
+      const vb = svg.viewBox.baseVal;
+      svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${width.toFixed(1)} ${vb.height}`);
+    }
+    root.style.setProperty("--wide", `${((width * parseFloat(root.style.getPropertyValue("--period"))) / Number(root.dataset.turn)).toFixed(0)}px`);
+  };
   const lay = (root: HTMLElement) => {
     const template = root.querySelector<HTMLTemplateElement>("template[data-tiles]")!;
-    const all = [...template.content.querySelectorAll<SVGGElement>("[data-tile]")];
-    const reach = root.dataset.inset !== undefined ? Infinity : Math.max(screen.width, screen.height, innerWidth) + parseFloat(root.style.getPropertyValue("--period")) + 100;
-    root.querySelector("g[data-tiles]")!.append(...all.filter((t) => Number(t.dataset.left) < reach));
+    const turn = [...template.content.querySelectorAll<SVGGElement>("[data-tile]")];
+    const layer = root.querySelector<SVGGElement>("g[data-tiles]")!;
     template.remove();
+    if (root.dataset.inset !== undefined) {
+      layer.append(...turn);
+      return turn;
+    }
+    const laid = turns(root, Math.max(screen.width, screen.height, innerWidth));
+    const all = Array.from({ length: laid }, (_, n) => stamp(root, turn, n, false)).flat();
+    layer.append(...all);
+    span(root, laid);
+    let wide = innerWidth;
+    addEventListener("resize", () => {
+      if (innerWidth === wide) return;
+      wide = innerWidth;
+      const need = turns(root, innerWidth);
+      const far = layer.querySelectorAll<SVGGElement>("[data-far]");
+      far.forEach((t) => Number(t.dataset.far) >= need && t.remove());
+      const have = Math.max(laid, ...[...far].filter((t) => t.isConnected).map((t) => Number(t.dataset.far) + 1));
+      for (let n = have; n < need; n++) layer.append(...stamp(root, turn, n, true));
+      span(root, Math.max(laid, need));
+    });
     return all;
   };
 
