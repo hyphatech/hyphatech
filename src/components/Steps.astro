@@ -34,7 +34,7 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
                 <Demo bare label={`${st.title}: ${st.claim}`} chapters={[{ title: st.title, frames: stepChapters[st.title] ?? [] }]} />
               )}
             </div>
-            <div class="words mt-6 max-w-2xl">
+            <div class="words mt-6 max-w-xl">
               <p class="text-graphite">
                 {st.link ? (
                   <>
@@ -69,7 +69,7 @@ const light = ["overhead", "lit", "ember", "mirrored", "lit", "horizon"];
   .words { transition: opacity 500ms var(--ease-state); }
   .step[data-on] .index { color: var(--accent-on-night); }
   .step[data-dim] .shot { filter: brightness(0.55) saturate(0.7); }
-  .step[data-dim] .words { opacity: 0.55; }
+  .step[data-dim] .words { opacity: 0.8; }
 
   @media (prefers-reduced-motion: reduce) {
     .shot, .words { transition: none; }
