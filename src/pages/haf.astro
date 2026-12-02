@@ -12,16 +12,14 @@ import Closing from "../components/Closing.astro";
 import Demo from "../components/Demo.astro";
 import Steps from "../components/Steps.astro";
 import OntologyFlow from "../components/OntologyFlow.astro";
-import Compare from "../components/Compare.astro";
 import DecisionCards from "../components/DecisionCards.astro";
 import RunChart from "../components/RunChart.astro";
 import Vaults from "../components/Vaults.astro";
-import Autonomy from "../components/Autonomy.astro";
 import Presets from "../components/Presets.astro";
 import Points from "../components/Points.astro";
 import Grounds from "../components/Grounds.astro";
 import { hafWays } from "../content/ways";
-import { held, record, screen, solved, steps, vaults } from "../content/factory";
+import { record, solved, steps, vaults } from "../content/factory";
 
 const economy = [
   { number: "58%", what: "fewer tokens per delivered change", limit: "The same signed PRD, built by one agent with instructions and by the Factory.", by: "Hypha's benchmark, 2026" },
@@ -114,27 +112,6 @@ const hero: [string, string] = ["The autonomous factory", "for durable software.
         Hypha Stack already provides it.
       </Opener>
     </OntologyFlow>
-  </Section>
-
-  <Section arrive id="harness" rail="A model proposes" class="theme-ember k-mirrored overflow-hidden" grain>
-    <Opener title={["A model proposes.", "The Factory decides."]} mark>
-      An instruction can be ignored. A wall cannot. Every boundary around
-      your model is held by the Factory, never left to a sentence it may
-      skip.
-    </Opener>
-    <Compare class="mt-12" {...held} />
-  </Section>
-
-  <Section arrive id="screen" rail="Hands off until the release" class="overflow-x-clip">
-    <Opener title="Hands off until the release.">
-      Once the PRD is signed, the work runs by itself and tells you of
-      anything unforeseen.
-    </Opener>
-    <div class="relative isolate mt-6 py-6">
-      <div class="dotted pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 [mask-image:linear-gradient(transparent,#000_15%,#000_85%,transparent)]" aria-hidden="true"></div>
-      <Autonomy />
-    </div>
-    <Points points={screen} class={`mt-2 lg:mt-12 ${row}`} />
   </Section>
 
   <Section arrive id="inside" rail="Under the hood" class="theme-ember isolate overflow-hidden" grain>
