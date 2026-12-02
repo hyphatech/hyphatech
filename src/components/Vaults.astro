@@ -1,234 +1,367 @@
 ---
+/* The two vaults as two halves of one card, drawn as Mapping is. On the
+   left Hypha Vault, one solid of four boards on one lattice, each its
+   name lying on it, that comes apart as the figure is scrolled to,
+   each level following from the one beneath: the principles, the
+   ground every level stands on; the Ontology, concepts and the relations
+   between them; the rules, held by the checks they all run through; and
+   on top the skills, the steps HAF tells a model in turn. On the right
+   your Project Vault, written as the work goes, each entry with what of
+   Hypha's it was made by, which lights on the left, down to the
+   principle it rests on. On the seam the Factory, which reads both and
+   writes yours. The entries are an example, the hero's task tracker. */
+
+import type { AstroComponent } from "@lucide/astro";
 import Icon from "./Icon.astro";
-import LibraryBig from "@lucide/astro/icons/library-big";
-import Building from "@lucide/astro/icons/building";
+import Layers from "@lucide/astro/icons/layers";
+import FactoryIcon from "@lucide/astro/icons/factory";
 import MessageSquareText from "@lucide/astro/icons/message-square-text";
-import MapIcon from "@lucide/astro/icons/map";
-import Blocks from "@lucide/astro/icons/blocks";
 import Hammer from "@lucide/astro/icons/hammer";
+import Eye from "@lucide/astro/icons/eye";
+import BookOpen from "@lucide/astro/icons/book-open";
+import Repeat from "@lucide/astro/icons/repeat";
+import FileCode from "@lucide/astro/icons/file-code";
+import LayoutGrid from "@lucide/astro/icons/layout-grid";
+import Library from "@lucide/astro/icons/library";
+import Globe from "@lucide/astro/icons/globe";
+import FileCheck from "@lucide/astro/icons/file-check";
 import ListChecks from "@lucide/astro/icons/list-checks";
-import Tag from "@lucide/astro/icons/tag";
-import { steps } from "../content/factory";
+import * as k from "./iso/iso-kit";
+import { icons as concept } from "./ontology-icons";
+import type { Point3 } from "./iso/iso-kit";
+import { litSides } from "./iso/lit";
+import "./iso/lit.css";
+import { P, TILE_H, tilePlan, tileOf, iconMatrix, linkOf } from "./decisions-geometry";
 
-/* Each part spans the steps that read it, so every line rises into the part it names. */
-const hypha: [string, string, number][] = [
-  ["Principles", "what holds true", 1],
-  ["Ontology", "what parts mean", 2],
-  ["Skills", "a model's brief", 1],
-  ["Rules", "how code is written", 2],
+/* An entry: its kind, what it says, where your vault keeps it, what of
+   Hypha's is named on its row, and what of Hypha's it was made by: a
+   level, or a level and one of its parts. */
+const entries: { kind: string; text: string; kept: string; by: string; uses: string[] }[] = [
+  { kind: "Repository", text: "acme-api, registered", kept: "apps/acme-api.json", by: "APP rule", uses: ["rules:app", "rules:litany", "principles:c"] },
+  { kind: "Word", text: "member, one meaning", kept: "domains/projects", by: "intent skill", uses: ["skills:intent", "ontology:input", "ontology:resource", "principles:b"] },
+  { kind: "Decision", text: "who may complete a task", kept: "decisions/", by: "intent skill", uses: ["skills:intent", "ontology:refusal", "ontology:request", "principles:a"] },
+  { kind: "PRD", text: "tasks and projects, signed", kept: "prds/", by: "PRD rule", uses: ["rules:prd", "rules:litany", "skills:compose", "ontology:route", "principles:b"] },
+  { kind: "Repository", text: "acme-web, registered", kept: "apps/acme-web.json", by: "APP rule", uses: ["rules:app", "rules:library", "rules:melange", "principles:c"] },
+  { kind: "Decision", text: "an archived project is read-only", kept: "decisions/", by: "intent skill", uses: ["skills:intent", "ontology:refusal", "ontology:resource", "principles:a"] },
+  { kind: "Release", text: "acme-api 0.9.0, recorded", kept: "apps/acme-api.md", by: "review skill", uses: ["skills:review", "rules:ocaml", "rules:litany", "principles:c"] },
 ];
-const icons = [MessageSquareText, MapIcon, Blocks, Hammer, ListChecks, Tag];
-/* What each step does as the line reaches it, acted by its own icon, as the run's chart does. */
-const motions = ["write", "trace", "stack", "strike", "trace", "swing"];
-const project: [string, string][] = [
-  ["What it is", "for whom and why"],
-  ["Domains", "what is core"],
-  ["Words", "one meaning each"],
-  ["Decisions", "what was weighed"],
-  ["Registry", "each repository"],
-  ["PRDs", "every signed one"],
+const SHOWN = 7;
+
+type Level = "principles" | "ontology" | "rules" | "skills";
+type T = { at: [number, number]; icon?: AstroComponent; letter?: string; item: string };
+type L = { from: [number, number]; to: [number, number]; via?: [number, number][]; solid?: boolean };
+const z = (p: [number, number]): Point3 => [p[0], p[1], TILE_H];
+const flat = (p: [number, number]): Point3 => [p[0], p[1], 0];
+
+/* Every board on one lattice of three by three, its back corner left
+   open, so the boards stand close and still show every tile; each board
+   draws its level in its own form on it. */
+const B = 50;
+const SIZE = 22;
+
+/* Each level's board: tiles at the grid's crossings, links along its lines. */
+const boards: { id: Level; name: string; tiles: T[]; links: L[] }[] = [
+  {
+    id: "principles",
+    name: "PRINCIPLES",
+    tiles: [
+      { at: [0, 0], letter: "A", item: "principles:a" },
+      { at: [28, 0], letter: "B", item: "principles:b" },
+      { at: [0, 28], letter: "C", item: "principles:c" },
+    ],
+    links: [
+      { from: [0, 0], to: [28, 0] },
+      { from: [0, 0], to: [0, 28] },
+      { from: [28, 0], to: [0, 28], via: [[28, 28]] },
+    ],
+  },
+  {
+    id: "ontology",
+    name: "ONTOLOGY",
+    tiles: [
+      { at: [-28, 28], icon: concept["input"], item: "ontology:input" },
+      { at: [-28, 0], icon: concept["request"], item: "ontology:request" },
+      { at: [0, 0], icon: concept["route"], item: "ontology:route" },
+      { at: [28, 0], icon: concept["resource"], item: "ontology:resource" },
+      { at: [28, 28], icon: concept["response"], item: "ontology:response" },
+      { at: [28, -28], icon: concept["refusal"], item: "ontology:refusal" },
+    ],
+    links: [
+      { from: [-28, 28], to: [-28, 0] },
+      { from: [-28, 0], to: [0, 0] },
+      { from: [0, 0], to: [28, 0] },
+      { from: [28, 0], to: [28, 28] },
+      { from: [28, 0], to: [28, -28] },
+    ],
+  },
+  {
+    id: "rules",
+    name: "RULES",
+    tiles: [
+      { at: [0, 0], icon: FileCode, item: "rules:ocaml" },
+      { at: [-28, 28], icon: FileCheck, item: "rules:prd" },
+      { at: [0, 28], icon: LayoutGrid, item: "rules:app" },
+      { at: [28, -28], icon: Globe, item: "rules:melange" },
+      { at: [28, 0], icon: Library, item: "rules:library" },
+      { at: [28, 28], icon: ListChecks, item: "rules:litany" },
+    ],
+    links: [
+      { from: [-28, 28], to: [0, 28] },
+      { from: [0, 28], to: [28, 28] },
+      { from: [28, -28], to: [28, 0] },
+      { from: [28, 0], to: [28, 28] },
+      { from: [0, 0], to: [0, 28] },
+      { from: [0, 0], to: [28, 0] },
+    ],
+  },
+  {
+    id: "skills",
+    name: "SKILLS",
+    tiles: [
+      { at: [0, -28], icon: MessageSquareText, item: "skills:intent" },
+      { at: [28, 0], icon: Hammer, item: "skills:compose" },
+      { at: [0, 28], icon: Eye, item: "skills:review" },
+      { at: [-28, 0], icon: BookOpen, item: "skills:knowledge" },
+      { at: [0, 0], icon: Repeat, item: "skills:loop" },
+    ],
+    links: [
+      { from: [0, -28], to: [28, 0], via: [[28, -28]] },
+      { from: [28, 0], to: [0, 28], via: [[28, 28]] },
+      { from: [0, 28], to: [-28, 0], via: [[-28, 28]] },
+      { from: [-28, 0], to: [0, -28], via: [[-28, -28]] },
+    ],
+  },
 ];
 
-/* As hypha-haf's flow/intent.ml, flow/build.ml and bin/main.ml read and
-   write: what each step takes from Hypha Vault, and what it reads from
-   or writes (`write`) to the Project Vault. */
-const takes: Record<string, { vault?: string; project: { word: string; write?: boolean }[] }> = {
-  Intent: { vault: "told by", project: [{ word: "reads" }, { word: "writes", write: true }] },
-  Mapping: { vault: "looks up", project: [{ word: "held to" }] },
-  Scaffold: { vault: "laid out by", project: [] },
-  Composition: { vault: "told by", project: [] },
-  Validation: { vault: "gated by", project: [{ word: "proves" }] },
-  Release: { project: [{ word: "records", write: true }] },
+const at = (p: Point3) => k.iso(p, P);
+const plan = { x: -B, y: -B, w: B * 2, d: B * 2, r: 4 };
+const base = k.slabOf(plan, -4, 4, P, 4, 0);
+const baseSides = litSides(k.ringOf(plan, 8), -4, 0, P);
+const grid = [-42, -28, -14, 0, 14, 28, 42]
+  .flatMap((v) => [k.pathOf([at([v, -B + 2, 0]), at([v, B - 2, 0])]), k.pathOf([at([-B + 2, v, 0]), at([B - 2, v, 0])])])
+  .join("");
+const depth = (p: Point3) => k.depthOf(p, P);
+const drawn = boards.map((b) => ({
+  ...b,
+  tiles: [...b.tiles]
+    .sort((a, c) => depth(z(a.at)) - depth(z(c.at)))
+    .map((t) => {
+      const tile = { at: z(t.at), icon: "check" as const, size: SIZE };
+      return { ...t, paths: tileOf(tile), sides: litSides(k.ringOf(tilePlan(tile), 8), 0, TILE_H, P), matrix: iconMatrix(tile) };
+    }),
+  links: b.links.map((l) => ({ ...l, d: linkOf({ from: flat(l.from), to: flat(l.to), via: (l.via ?? []).map(flat) }) })),
+}));
+
+/* A board's name lies beside it, on its floor past the front edge. */
+const lay = (x: number, y: number, z = 0) => {
+  const [ox, oy] = at([x, y, z]);
+  const [ax, ay] = at([x + 1, y, z]);
+  const [bx, by] = at([x, y + 1, z]);
+  return `matrix(${(ax - ox).toFixed(4)} ${(ay - oy).toFixed(4)} ${(bx - ox).toFixed(4)} ${(by - oy).toFixed(4)} ${ox.toFixed(2)} ${oy.toFixed(2)})`;
 };
-const feeds = steps.map((s) => {
-  const { vault, project } = takes[s.title]!;
-  return { vault, project, writes: project.length > 0 && project.every((p) => p.write) };
-});
+const nameAt = lay(-B + 2, B + 11, -4);
+
+/* How far up the screen one unit of height lies, for the boards to part by. */
+const RISE = at([0, 0, 0])[1] - at([0, 0, 1])[1];
+const SHUT = 6;
+const OPEN = 60;
+const reach = 1.5 * OPEN * RISE;
+const corners = [at([-B, -B, 0]), at([B, -B, 0]), at([B, B, 0]), at([-B, B + 14, -4]), at([-B + 60, B + 14, -4])];
+const left = Math.min(...corners.map((c) => c[0])), right = Math.max(...corners.map((c) => c[0]));
+const top = Math.min(...corners.map((c) => c[1])), foot = Math.max(...corners.map((c) => c[1])) + 4 * RISE;
+const VX = left - 4, VW = right - left + 8, VY = top - reach - 4, VH = foot - top + reach * 2 + 8;
 ---
 
-<figure class="vaults" aria-label="Hypha Vault, read only, holds the principles, the rules, the skills and the Ontology. The Project Vault, one for each project, read and written, holds what the project is, its domains, words and decisions, the registry of its repositories, and its PRDs. Intent reads its skill and the principles, and all the project knows, and writes the PRD. Mapping reads the Ontology and the PRD. Scaffold reads the Ontology. Composition reads the skills and the rules. Validation reads the gates and the PRD. Release writes the release into the Project Vault.">
-  <div class="k-panel lane">
-    <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={LibraryBig} />Hypha Vault</span></p>
-    <dl class="k-panel-well items items-6">
-      {hypha.map(([k, v, n]) => <div class="k-panel-row item" style={`--span:${n}`}><dt>{k}</dt><dd class="text-graphite">{v}</dd></div>)}
-    </dl>
+<figure class="vs grid overflow-hidden rounded-panel border border-rule lg:grid-cols-2" data-vaults aria-label="Hypha Vault, read only and the same for every project, four levels each following from the one beneath: the principles, seven theses; the Ontology, concepts and their relations; the rules, held by the checks they all run through; and the skills, the steps a model is told in turn. Your Project Vault, written as the work goes: repositories registered under the APP rule, a word and decisions made under the intent skill on the Ontology's concepts, a PRD signed under the PRD rule, and a release recorded under the review skill, each resting on a principle. The Factory between them reads both and writes yours.">
+  <div class="pane map theme-dark k-horizon min-w-0 border-b border-rule lg:border-b-0 lg:border-r">
+    <p class="head"><span class="name">Hypha Vault</span><span class="note">how to build</span></p>
+    <svg class="dg art lit-night" viewBox={`${VX} ${VY.toFixed(1)} ${VW} ${VH.toFixed(1)}`} aria-hidden="true" style={`max-width:${Math.round(VW * 1.15)}px`} data-art data-lift={RISE.toFixed(4)} data-shut={SHUT} data-open={OPEN}>
+      <defs>
+        <linearGradient id="vs-base" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ln-base-lit)" /><stop offset="1" style="stop-color:var(--ln-base-far)" /></linearGradient>
+        <linearGradient id="vs-tile" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ln-part-lit)" /><stop offset="1" style="stop-color:var(--ln-part-far)" /></linearGradient>
+        <filter id="vs-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" /></filter>
+      </defs>
+      {drawn.map((b, i) => (
+        <g class="level" data-level={b.id} data-index={i}>
+          <path class="base-side" d={base.fill} />
+          {baseSides.map((f) => <path class="face base-face" d={f.d} style={`--t:${f.t}%`} />)}
+          <path d={base.top} fill="url(#vs-base)" />
+          <path class="grid" d={grid} />
+          <path class="edge" d={base.outline} />
+          <path class="crease" d={base.crease} />
+          {b.links.map((l) => <path class:list={["link", { solid: l.solid }]} d={l.d} />)}
+          {b.tiles.map((t) => (
+            <g class="tile" data-item={t.item}>
+              <path class="glow" d={t.paths.top} filter="url(#vs-glow)" />
+              <path class="side" d={t.paths.fill} />
+              {t.sides.map((f) => <path class="face" d={f.d} style={`--t:${f.t}%`} />)}
+              <path class="top" d={t.paths.top} fill="url(#vs-tile)" />
+              <path class="edge" d={t.paths.outline} />
+              <path class="crease" d={t.paths.crease} />
+              <g class="icon" transform={t.matrix}>
+                {t.icon ? (() => { const I = t.icon!; return <I size={24} stroke-width={2} />; })() : <text x="12" y="17.5" text-anchor="middle" class="letter">{t.letter}</text>}
+              </g>
+            </g>
+          ))}
+          <text class="label" transform={nameAt}>{b.name}</text>
+        </g>
+      ))}
+    </svg>
   </div>
-  <ol class="feeds" aria-hidden="true">
-    {feeds.map(({ vault }) => <li class:list={["feed", { on: vault }]}>{vault && <div class="k-relation k-relation-v"><span>{vault}</span></div>}</li>)}
-  </ol>
-  <div class="factory">
-    <ol class="steps">
-      {steps.map((s, i) => <li class="step"><span class={`mark k-badge k-badge-lg k-badge-gold m-${motions[i]}`}><Icon icon={icons[i]!} /></span><span class="step-words"><span class="tabular-nums text-graphite">{String(i + 1).padStart(2, "0")}</span><span class="step-name">{s.title}</span></span></li>)}
-    </ol>
+
+  <div class="seam" aria-hidden="true" data-factory>
+    <span class="k-badge k-badge-lg k-badge-gold badge"><Icon icon={FactoryIcon} /></span>
   </div>
-  <ol class="feeds" aria-hidden="true">
-    {feeds.map(({ project, writes }) => (
-      <li class:list={["feed", { on: project.length }]}>
-        {project.length > 0 && (
-          <div class:list={["k-relation k-relation-v", { write: writes }]}>
-            <span class:list={{ write: writes }}>{project.map((p, j) => <Fragment>{j > 0 && " / "}<em class:list={["not-italic", { "text-accent": p.write && !writes }]}>{p.word}</em></Fragment>)}</span>
-          </div>
-        )}
-      </li>
-    ))}
-  </ol>
-  <div class="k-panel lane">
-    <p class="k-panel-head"><span class="k-panel-name inline-flex items-center gap-2"><Icon icon={Building} />Project Vault</span></p>
-    <dl class="k-panel-well items items-6">
-      {project.map(([k, v]) => <div class="k-panel-row item" style="--span:1"><dt>{k}</dt><dd class="text-graphite">{v}</dd></div>)}
-    </dl>
+
+  <div class="pane plan theme-dark k-horizon flex min-w-0 flex-col">
+    <p class="head"><span class="name">Project Vault</span><span class="note">what to build</span></p>
+    <div class="stream" style={`--rows:${SHOWN}`}>
+      <ol class="track" data-track>
+        {entries.map((e) => (
+          <li class="item" data-uses={e.uses.join(" ")}>
+            <span class="state"><Layers /></span>
+            <span class="thing-name">{e.kind}</span>
+            <span class="what"><span class="text">{e.text}</span><span class="gates">{e.kept}</span></span>
+            <span class="by">{e.by}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   </div>
 </figure>
 
 <style>
-  .vaults { display: grid; }
-  .lane, .factory { align-self: stretch; }
-  .vaults .lane :global(.k-panel-name) { white-space: nowrap; color: var(--accent-on-night); }
-  .items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .item { display: grid; align-content: start; padding-inline: 0.75rem; }
-  .item dt { color: var(--color-ink); }
-  .item dd { font-size: 0.875rem; line-height: 1.25rem; text-wrap: balance; white-space: nowrap; }
+  .vs { position: relative; }
+  .pane { position: relative; padding: 2rem 1.5rem; background-color: var(--night); }
+  @media (width >= 48rem) { .pane { padding: 2.5rem 3rem; } }
+  .head { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: var(--text-sm); }
+  .name { color: var(--accent-on-night); }
+  .note { font-size: var(--text-xs); color: var(--color-graphite); text-align: right; }
 
-  .feeds { display: none; }
-  .factory { position: relative; margin-block: 1.75rem; }
-  .factory::before, .factory::after {
-    content: "";
-    position: absolute; left: 50%;
-    width: 1px; height: 1.75rem;
-    background: color-mix(in oklab, var(--color-graphite) 60%, transparent);
-  }
-  .factory::before { bottom: 100%; }
-  .factory::after { top: 100%; }
-  .steps { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 1.5rem; padding-block: 0.5rem; }
-  .step { position: relative; display: grid; justify-items: center; row-gap: 0.5rem; text-align: center; }
-  .step:not(:nth-child(3n))::after {
-    content: ""; position: absolute; top: calc(2.75rem / 2); left: 50%; width: 100%; height: 1px;
-    background: var(--accent-on-night);
-  }
-  .mark { position: relative; z-index: 1; background: var(--color-ivory); }
-  .items > :nth-child(2) { border-top: 0; }
-  .items > :nth-child(even) { border-left: 1px solid var(--color-rule); }
-  .step-words { display: flex; flex-direction: column; align-items: center; }
-  .step-words > :first-child { font-size: 0.875rem; line-height: 1.25rem; }
-  .step-name { color: var(--color-ink); font-size: 1rem; line-height: 1.5rem; }
+  .map { display: flex; flex-direction: column; }
+  .art { display: block; width: 100%; max-width: 30rem; margin: auto; padding-top: 1rem; overflow: visible; }
 
+  /* The boards, as Under the hood's cards draw theirs. */
+  .dg .face { --c: color-mix(in oklab, var(--ln-part-light) var(--t), var(--ln-part-dark)); fill: var(--c); stroke: var(--c); stroke-width: 0.5; stroke-linejoin: round; }
+  .dg .base-face { --c: color-mix(in oklab, var(--ln-base-light) var(--t), var(--ln-base-dark)); }
+  .dg .base-side { fill: color-mix(in oklab, #000 30%, var(--color-ivory)); }
+  .dg .side { fill: color-mix(in oklab, #000 25%, var(--color-ivory)); }
+  .dg .crease { fill: none; stroke: var(--ln-crease); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
+  .dg .edge { fill: none; stroke: color-mix(in oklab, #000 45%, transparent); stroke-width: 0.8; stroke-linejoin: round; transition: stroke 300ms var(--ease-state); }
+  .dg .grid { fill: none; stroke: color-mix(in oklab, var(--color-graphite) 18%, transparent); stroke-width: 0.6; transition: stroke 300ms var(--ease-state); }
+  .dg .icon { color: color-mix(in oklab, var(--color-ink) 85%, transparent); transition: color 300ms var(--ease-state); }
+  .dg .icon :global(svg) { overflow: visible; }
+  .dg .letter { font-family: var(--font-mono); font-size: 15px; font-weight: 500; fill: currentColor; }
+  .dg .glow { fill: var(--accent-on-night); opacity: 0; transition: opacity 300ms var(--ease-state); }
+  .dg .link { fill: none; stroke: color-mix(in oklab, var(--color-graphite) 80%, transparent); stroke-width: 1; stroke-dasharray: 2.5 3; stroke-linejoin: round; animation: vs-flow 1.4s linear infinite; }
+  .dg .link.solid { stroke-dasharray: none; animation: none; }
+  .dg .label { font-family: var(--font-mono); font-size: 6px; letter-spacing: 0.16em; fill: var(--color-graphite); opacity: var(--open, 1); transition: fill 300ms var(--ease-state); }
+  @keyframes vs-flow { to { stroke-dashoffset: -11; } }
+  @media (prefers-reduced-motion: reduce) { .dg .link { animation: none; } }
+
+  .dg .tile.lit .glow { opacity: 0.35; }
+  .dg .tile.lit .edge { stroke: var(--accent-on-night); stroke-width: 1; }
+  .dg .tile.lit .icon { color: var(--accent-on-night); }
+
+  /* Your vault, as Mapping's plan: a pile held to the window's foot. */
+  .stream { --row: 3.25rem; flex: 1; margin-top: 1rem; min-height: calc(var(--rows) * var(--row)); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; contain: strict; mask-image: linear-gradient(transparent, #000 18%); border-bottom: 1px solid var(--color-rule); }
+  @media (width < 64rem) { .stream { min-height: calc(5 * var(--row)); } }
+  .track { flex-shrink: 0; }
+  .item { height: var(--row); display: flex; align-items: center; gap: 0.75rem; border-top: 1px solid var(--color-rule); font-size: var(--text-sm); }
+  .item:first-child { border-top-color: transparent; }
+  .state { display: inline-flex; width: 1.125rem; height: 1.125rem; flex-shrink: 0; color: var(--color-accent); }
+  .state :global(svg) { width: 100%; height: 100%; stroke-width: 2; }
+  .thing-name { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-xs); padding: 0.125rem 0.5rem; border: 1px solid var(--color-rule); border-radius: 999px; color: var(--color-ink); }
+  .what { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+  .text { color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gates { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .by { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-ink); transition: color 300ms var(--ease-state); }
+  .item.fresh .by { color: var(--accent-on-night); }
+  @media (width < 40rem) { .by { display: none; } }
+
+  /* The Factory on the seam, what reads Hypha's and writes yours: on the
+     line between the panes, across it on a phone and down it beside. */
+  .seam { position: relative; z-index: 2; height: 0; display: flex; align-items: center; justify-content: center; }
+  .badge { background: var(--color-ivory); transition: box-shadow 400ms var(--ease-state); }
+  .seam.on .badge { box-shadow: 0 0 0 4px var(--color-ivory), 0 0 0 5px color-mix(in oklab, var(--accent-on-night) 55%, transparent); }
   @media (width >= 64rem) {
-    .items-6 { grid-template-columns: repeat(6, 1fr); }
-    .items-6 > * { grid-column: span var(--span, 1); }
-    .items > * + * { border-top: 0; border-left: 1px solid var(--color-rule); }
-
-    .factory { margin-block: 0; }
-    .factory::before, .factory::after { display: none; }
-    /* The wells sit 0.25rem inside their frames. */
-    .steps { grid-template-columns: repeat(6, 1fr); gap: 0; padding: 0 0.25rem; }
-    .steps::before { content: ""; position: absolute; background: var(--accent-on-night); left: calc(0.25rem + (100% - 0.5rem) / 12); right: calc(0.25rem + (100% - 0.5rem) / 12); top: calc(2.75rem / 2); height: 1px; }
-    .step { row-gap: 0.75rem; }
-    .step::after { display: none; }
-    .feeds { display: grid; grid-template-columns: repeat(6, 1fr); height: 4.5rem; padding-inline: 0.25rem; }
-    .feed { display: flex; justify-content: center; }
-    .feed :global(.k-relation::before) { display: block; background: var(--color-ink); opacity: 0.35; }
-    .feed :global(.k-relation span) { color: var(--color-ink); font-size: 0.75rem; }
-    .feed .k-relation { flex-direction: column; gap: 0.5rem; }
-    .feed span.write { color: var(--accent-on-night); border-color: color-mix(in oklab, var(--accent-on-night) 50%, transparent); }
-    .feed .write::before { background: var(--accent-on-night); opacity: 1; }
-
-    /* Scroll is the clock, as in the run's chart: the line draws to --p, its
-       head running hot, and each step turns gold and acts as it is reached,
-       its relations to the vaults drawing with it. */
-    .clocked .steps::before { clip-path: inset(0 calc((1 - var(--p, 1)) * 100%) 0 0); }
-    .clocked .steps::after {
-      content: ""; position: absolute; top: calc(2.75rem / 2); height: 1.5px; width: 3rem; margin-top: -0.25px;
-      left: calc(0.25rem + (100% - 0.5rem) / 12 + (100% - 0.5rem) * 5 / 6 * var(--p, 0) - 3rem);
-      background: linear-gradient(90deg, transparent, var(--accent-on-night) 30%, color-mix(in oklab, var(--accent-on-night) 35%, var(--paper)) 80%, var(--paper));
-      opacity: var(--tip, 0); transition: opacity 200ms ease-out;
-    }
-    .clocked .feed :global(.k-relation::before) { transform-origin: center top; transition: transform 300ms var(--ease-glide); }
-    .clocked .feed :global(.k-relation span) { transition: opacity 300ms ease-out 100ms; }
-    .clocked .feed:not(.lit) :global(.k-relation::before) { transform: scaleY(0); }
-    .clocked .feed:not(.lit) :global(.k-relation span) { opacity: 0; transition-delay: 0ms; }
-  }
-  /* At any width each step turns gold and acts as the run reaches it. */
-  .clocked .mark { transition: color 300ms var(--ease-state), border-color 300ms var(--ease-state); }
-  .clocked .mark:not(.lit) { color: color-mix(in oklab, var(--color-graphite) 70%, transparent); border-color: var(--color-rule); }
-  .mark.lit { --at: 120ms; }
-  .mark :global(svg) { transform-box: fill-box; transform-origin: center; }
-  .mark.lit.m-write :global(svg :is(path, line, rect, circle, polyline)),
-  .mark.lit.m-trace :global(svg :is(path, line, rect, circle, polyline)) {
-    stroke-dasharray: 1;
-    animation: v-write 650ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--at) + var(--i, 0) * 110ms) both;
-  }
-  .mark.lit.m-stack :global(svg :is(path, line, rect, circle, polyline)) {
-    animation: v-set 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--at) + var(--i, 0) * 120ms) both;
-  }
-  .mark.lit.m-strike :global(svg) { transform-origin: 80% 80%; animation: v-strike 640ms cubic-bezier(0.36, 0, 0.64, 1) var(--at) both; }
-  .mark.lit.m-swing :global(svg) { transform-origin: 30% 30%; animation: v-swing 900ms cubic-bezier(0.25, 1, 0.5, 1) var(--at) both; }
-  /* On a phone the run crosses each row's joins, drawing them as it goes. */
-  @media (width < 64rem) {
-    .clocked .step:not(:nth-child(3n))::after { transform-origin: left; transform: scaleX(var(--s, 0)); }
-  }
-  @keyframes v-write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  @keyframes v-set { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
-  /* The hammer lifts and comes down twice on the piece. */
-  @keyframes v-strike {
-    0%, 100% { transform: rotate(0deg); }
-    20% { transform: rotate(-28deg); }
-    38% { transform: rotate(4deg); }
-    58% { transform: rotate(-18deg); }
-    74% { transform: rotate(2deg); }
-  }
-  @keyframes v-swing {
-    0% { transform: rotate(0deg); }
-    25% { transform: rotate(-16deg); }
-    55% { transform: rotate(8deg); }
-    80% { transform: rotate(-3deg); }
-    100% { transform: rotate(0deg); }
+    .seam { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
   }
 </style>
 
 <script>
-  import { numberStrokes, reducedMotion } from "../lib/motion";
+  import { EASE, reducedMotion, onceVisible, whileVisible, onScroll } from "../lib/motion";
 
-  /* Bound to the viewport: once the steps are in view the line draws to
-     Release on its own, each step turning gold and acting as it is
-     reached; out of view it is reset, to play again on return. */
-  const PER_STEP = 420;
-  for (const fig of document.querySelectorAll<HTMLElement>(".vaults")) {
-    if (reducedMotion.matches) continue;
-    const steps = fig.querySelector<HTMLElement>(".steps")!;
-    const marks = [...fig.querySelectorAll<HTMLElement>(".mark")];
-    const stepEls = [...steps.children] as HTMLElement[];
-    const [above, below] = [...fig.querySelectorAll<HTMLElement>(".feeds")].map((f) => [...f.children] as HTMLElement[]);
-    numberStrokes(fig);
-    fig.classList.add("clocked");
-    const last = marks.length - 1;
-    const draw = (p: number) => {
-      steps.style.setProperty("--p", p.toFixed(4));
-      steps.style.setProperty("--tip", p > 0.002 && p < 0.998 ? "1" : "0");
-      /* A phone's join from a step to the next, drawn as the run crosses it. */
-      stepEls.forEach((st, i) => st.style.setProperty("--s", Math.min(1, Math.max(0, p * last - i)).toFixed(3)));
-      marks.forEach((m, i) => {
-        const on = p > 0.001 && p >= i / last - 0.001;
-        m.classList.toggle("lit", on);
-        above?.[i]?.classList.toggle("lit", on);
-        below?.[i]?.classList.toggle("lit", on);
-      });
+  for (const root of document.querySelectorAll<HTMLElement>("[data-vaults]")) {
+    const art = root.querySelector<SVGSVGElement>("[data-art]")!;
+    const boards = [...art.querySelectorAll<SVGGElement>("[data-index]")];
+    const rise = Number(art.dataset.lift), shut = Number(art.dataset.shut), open = Number(art.dataset.open);
+
+    /* One solid while the figure comes up the screen, its boards parting
+       as it nears the middle, apart by the time it is there. */
+    const part = (p: number) => {
+      const gap = shut + (open - shut) * p;
+      boards.forEach((b, i) => (b.style.transform = `translateY(${(-(i - 1.5) * gap * rise).toFixed(2)}px)`));
+      art.style.setProperty("--open", String(Math.max(0, (p - 0.6) / 0.4)));
     };
-    draw(0);
-    let frame = 0;
-    const duration = PER_STEP * last;
-    new IntersectionObserver(
-      ([entry]) => {
-        cancelAnimationFrame(frame);
-        if (!entry?.isIntersecting) return draw(0);
-        const start = performance.now();
-        const tick = (now: number) => {
-          const p = Math.min(1, (now - start) / duration);
-          draw(p);
-          if (p < 1) frame = requestAnimationFrame(tick);
-        };
-        frame = requestAnimationFrame(tick);
-      },
-      { threshold: 0.6 },
-    ).observe(steps);
+    if (reducedMotion.matches) part(1);
+    else
+      onScroll(() => {
+        const r = art.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        const p = Math.min(1, Math.max(0, (innerHeight * 0.95 - mid) / (innerHeight * 0.45)));
+        part(1 - (1 - p) ** 3);
+      });
+
+    if (reducedMotion.matches) continue;
+
+    /* Your vault keeps being written, without end while in view: each
+       entry joins the pile's foot and the pile rises one row, as Mapping's
+       plan does, what of Hypha's it was made by lighting on the left and
+       the Factory marking each write. */
+    const EVERY = 1.8;
+    const RISE = 600;
+    const track = root.querySelector<HTMLOListElement>("[data-track]")!;
+    const stream = track.parentElement!;
+    const pool = [...track.children] as HTMLLIElement[];
+    const items = [...root.querySelectorAll<SVGGElement>("[data-item]")];
+    const factory = root.querySelector<HTMLElement>("[data-factory]")!;
+    const row = pool[0]!.getBoundingClientRect().height;
+    track.replaceChildren();
+
+    const light = (uses: string[]) => {
+      const on = new Set(uses.map((u) => u.split(":")[0]!));
+      boards.forEach((b) => b.classList.toggle("lit", on.has(b.dataset.level!)));
+      items.forEach((i) => i.classList.toggle("lit", uses.includes(i.dataset.item!)));
+    };
+
+    let rising: Animation | null = null;
+    const write = (from: HTMLLIElement) => {
+      rising?.finish();
+      const rows = Math.ceil(stream.clientHeight / row) + 1;
+      while (track.children.length >= rows) track.firstElementChild!.remove();
+      track.querySelectorAll(".fresh").forEach((el) => el.classList.remove("fresh"));
+      const li = from.cloneNode(true) as HTMLLIElement;
+      li.classList.add("fresh");
+      track.append(li);
+      rising = track.animate([{ transform: `translateY(${row}px)` }, { transform: "none" }], { duration: RISE, easing: EASE.state });
+      li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RISE, easing: EASE.fade });
+      light((li.dataset.uses ?? "").split(" "));
+      factory.classList.add("on");
+      setTimeout(() => factory.classList.remove("on"), 900);
+    };
+
+    onceVisible(root, () => {
+      let t = 0;
+      let next = 0.4;
+      let n = 0;
+      whileVisible(root, (dt) => {
+        t += dt;
+        if (t < next) return;
+        write(pool[n]!);
+        n = (n + 1) % pool.length;
+        next = t + EVERY;
+      });
+    });
   }
 </script>
