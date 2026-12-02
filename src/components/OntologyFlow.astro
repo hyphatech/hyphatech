@@ -279,7 +279,7 @@ const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? u
   .river .slide { position: absolute; inset-block: 0; left: 0; width: var(--wide); will-change: transform; animation: slide 150s linear infinite; }
   .flow:not(.inset)[data-focus]:not([data-auto]) .slide { animation-play-state: paused; }
   @keyframes slide { to { transform: translateX(calc(var(--period) * -1)); } }
-  @media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .river .slide { animation: none; } }
   /* The pane is a window on the field: every concept inside it, the
      field running on past its borders and fading out at them. */
   .inset {
@@ -311,6 +311,7 @@ const frame = { viewBox: `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`, style: inset ? u
   .dg .tile[data-lit="0"] .icon { color: var(--accent-on-night); }
   .dg .links :global(path) { fill: none; stroke: color-mix(in oklab, var(--color-graphite) 80%, transparent); stroke-width: 1; stroke-dasharray: 2.5 3; stroke-linejoin: round; animation: dg-flow 1.4s linear infinite; }
   @keyframes dg-flow { to { stroke-dashoffset: -11; } }
+  @media (prefers-reduced-motion: reduce) { .dg .links :global(path) { animation: none; } }
 
   /* A river across the whole screen under the opener, its rows running on
      above and below and fading out there; what is pointed at is read
