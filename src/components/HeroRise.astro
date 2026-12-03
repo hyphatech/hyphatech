@@ -1,0 +1,15 @@
+---
+import { buildSync } from "esbuild";
+
+/* Inline: a page's module scripts run too late for the hero. */
+const script = buildSync({
+  stdin: { contents: 'import { riseHero } from "./reveal"; riseHero();', resolveDir: "src/lib" },
+  bundle: true,
+  minify: true,
+  write: false,
+  format: "iife",
+  target: "es2022",
+}).outputFiles[0]!.text;
+---
+
+<script is:inline set:html={script} />

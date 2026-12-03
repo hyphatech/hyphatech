@@ -523,12 +523,6 @@
 /* The edge stays plain while reveal.ts draws a gold ring round it. */
 [data-arrive-steps][data-ruling] .k-badge-gold { border-color: color-mix(in oklab, var(--color-ink) 22%, var(--color-ivory)); }
 
-@keyframes fade-in {
-  from { opacity: 0; }
-}
-@keyframes line-in {
-  from { transform: translateY(125%); }
-}
 @keyframes marquee {
   to {
     transform: translateX(-50%);
@@ -761,12 +755,6 @@
   /* Room under the line for descenders, so it can slide on its base line in and out of its mask. */
   .k-line { display: block; overflow: clip; padding-bottom: 0.16em; margin-bottom: -0.16em; }
   .k-line-in { display: block; }
-  @media (prefers-reduced-motion: no-preference) {
-    .k-hero-line > .k-line-in { animation: line-in 700ms cubic-bezier(0.25, 1, 0.5, 1) 60ms backwards; }
-    .k-hero-line + .k-hero-line > .k-line-in { animation-delay: 95ms; }
-    /* src/lib/reveal.ts slides these up line by line; without scripts they only fade in. */
-    .k-hero-words { animation: fade-in 400ms var(--ease-glide) 180ms backwards; }
-  }
   /* A number rising from its base line (src/lib/rise.ts), clipped only below. */
   .k-rise { display: inline-block; clip-path: inset(-0.5em -0.5em 0 -0.5em); }
   .k-rise > span { display: inline-block; white-space: pre; }

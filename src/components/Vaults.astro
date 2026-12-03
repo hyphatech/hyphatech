@@ -282,7 +282,7 @@ const levelStyle = (i: number) =>
   .dg .glow { fill: var(--accent-on-night); opacity: 0; visibility: hidden; transition: opacity 300ms var(--ease-state), visibility 300ms; }
   .dg .link { fill: none; stroke: color-mix(in oklab, var(--color-graphite) 80%, transparent); stroke-width: 1; stroke-dasharray: 2.5 3; stroke-linejoin: round; animation: vs-flow 1.4s linear infinite; }
   .dg .label { font-family: var(--font-mono); font-size: 6px; letter-spacing: 0.16em; fill: var(--color-graphite); opacity: 0; transition: opacity 200ms var(--ease-state); }
-  .stage.open .label { opacity: 1; transition: opacity 400ms var(--ease-state) 500ms; }
+  .stage.open .label { opacity: 1; transition: opacity 400ms var(--ease-state) 150ms; }
   @keyframes vs-flow { to { stroke-dashoffset: -11; } }
   @media (prefers-reduced-motion: reduce) { .dg .link { animation: none; } .level, .dg .label { transition: none; } }
 

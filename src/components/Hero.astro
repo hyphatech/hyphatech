@@ -1,5 +1,5 @@
 ---
-import { buildSync } from "esbuild";
+import HeroRise from "./HeroRise.astro";
 
 interface Props {
   title: [string, string];
@@ -8,11 +8,6 @@ interface Props {
 }
 const { title, rail, arrive = false } = Astro.props;
 const after = Astro.slots.has("after");
-/* The lede slides in as soon as it is read, inlined: a page's own scripts
-   wait for the whole page, which on a heavy one comes long after the lede shows. */
-const words = arrive
-  ? buildSync({ entryPoints: ["src/lib/hero-words.ts"], bundle: true, minify: true, write: false, format: "iife", target: "es2022" }).outputFiles[0]!.text
-  : "";
 ---
 
 <section id="top" data-rail-name={rail} class="theme-ember relative isolate overflow-hidden -mt-(--masthead) pt-(--masthead)">
@@ -21,12 +16,12 @@ const words = arrive
   <div class="k-halftone max-md:top-(--masthead)" aria-hidden="true"></div>
   <div class:list={["relative mx-auto w-full max-w-page px-4 pt-16 sm:px-6 md:pt-32", !after && "pb-12 md:pb-16"]}>
     <div>
-      <h1 class="t-hero max-w-5xl">
-        <span class:list={["k-line", arrive && "k-hero-line"]}><span class="k-line-in">{title[0]}</span></span>
-        <span class:list={["k-line text-accent", arrive && "k-hero-line"]}><span class="k-line-in">{title[1]}</span></span>
+      <h1 class="t-hero max-w-5xl" data-hero={arrive || undefined}>
+        <span class="k-line"><span class="k-line-in">{title[0]}</span></span>
+        <span class="k-line text-accent"><span class="k-line-in">{title[1]}</span></span>
       </h1>
-      <p class:list={["t-lede mt-8 max-w-2xl", arrive && "k-hero-words"]}><slot /></p>
-      {arrive && <script is:inline set:html={words} />}
+      <p class="t-lede mt-8 max-w-2xl" data-hero={arrive || undefined}><slot /></p>
+      {arrive && <HeroRise />}
       <div class="mt-10 flex flex-wrap gap-3"><slot name="actions" /></div>
     </div>
   </div>

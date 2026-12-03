@@ -96,18 +96,22 @@ function setLines(paragraph: HTMLElement) {
   return { inners, restore: () => paragraph.replaceChildren(...original) };
 }
 
-/* Once in place a lede is its own text again, free to rewrap. */
-function slideLede(lede: HTMLElement, delay: number) {
-  const parts = paragraphs(lede);
-  if (!parts) {
-    lede.animate(APPEAR, { ...FADE, delay, fill: "backwards" });
-    return;
-  }
+function rowsOf(block: HTMLElement) {
+  const parts = block.matches("h1, h2") ? [...block.querySelectorAll<HTMLElement>(".k-line > .k-line-in")] : paragraphs(block);
+  if (!parts) return null;
   const set = parts.map(setLines);
-  const slides = set
-    .flatMap((s) => s.inners)
-    .map((inner, i) => inner.animate(SLIDE, { ...LINE, delay: delay + i * BEAT.line, fill: "backwards" }));
-  Promise.all(slides.map((s) => s.finished)).then(() => set.forEach((s) => s.restore()), () => {});
+  return { rows: set.flatMap((s) => s.inners), restore: () => set.forEach((s) => s.restore()) };
+}
+
+function rise(block: HTMLElement, delay: number) {
+  const split = rowsOf(block);
+  if (!split) {
+    block.animate(APPEAR, { ...FADE, delay, fill: "backwards" });
+    return delay;
+  }
+  const slides = split.rows.map((row, i) => row.animate(SLIDE, { ...LINE, delay: delay + i * BEAT.line, fill: "backwards" }));
+  Promise.all(slides.map((s) => s.finished)).then(split.restore, () => {});
+  return delay + (split.rows.length - 1) * BEAT.line;
 }
 
 function drawIcon(svg: SVGSVGElement) {
@@ -159,11 +163,12 @@ function arrive(group: HTMLElement, heading: HTMLElement | null, items: HTMLElem
   const waiting = new Map<Element, (delay: number) => number>();
   if (heading && shown(heading)) {
     const still = heading.hasAttribute("data-arrive-still");
-    const motions = still ? [] : [...heading.querySelectorAll(".k-line-in")].map((line) => held(line, SLIDE, LINE));
+    const veil = still ? null : held(heading, APPEAR, { duration: 1 });
     waiting.set(heading, (delay) => {
-      if (still) return delay;
-      motions.forEach((m, i) => begin(m, delay + i * BEAT.line));
-      return delay + AFTER + (motions.length - 1) * BEAT.line;
+      if (!veil) return delay;
+      /* Split only now: the rows must be those it wraps to as it rises. */
+      veil.cancel();
+      return rise(heading, delay) + AFTER;
     });
   }
   const standing = new Set(items.filter((i) => together(i) && onScreen(i)).map(together));
@@ -316,12 +321,12 @@ export async function arriveOnView() {
   }
 }
 
-/* Takes over the stylesheet's fade on the hero's words. */
-export async function slideWords(words: HTMLElement, start: number) {
+export function riseHero() {
   if (reducedMotion.matches) return;
-  const fade = words.getAnimations();
-  fade.forEach((a) => a.pause());
-  await document.fonts.ready;
-  fade.forEach((a) => a.cancel());
-  slideLede(words, Math.max(0, start - Number(document.timeline.currentTime ?? 0)));
+  const blocks = [...document.querySelectorAll<HTMLElement>("[data-hero]")];
+  const veils = blocks.map((block) => held(block, APPEAR, { duration: 1 }));
+  document.fonts.ready.then(() => {
+    veils.forEach((v) => v.cancel());
+    blocks.reduce((delay, block) => rise(block, delay) + AFTER, 0);
+  });
 }

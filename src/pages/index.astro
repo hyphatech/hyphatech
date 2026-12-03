@@ -2,6 +2,7 @@
 import { organization, website } from "../lib/schema";
 import Base from "../layouts/Base.astro";
 import Section from "../components/Section.astro";
+import HeroRise from "../components/HeroRise.astro";
 import Opener from "../components/Opener.astro";
 import Chladni from "../components/Chladni.astro";
 import JigBoard from "../components/JigBoard.astro";
@@ -54,10 +55,11 @@ const levels = [
       class="relative mx-auto flex min-h-[max(28rem,calc(80svh-var(--masthead)))] md:min-h-[max(34rem,calc(100svh-var(--masthead)))] max-w-page flex-col justify-end px-4 pt-32 pb-12 sm:px-6 md:pb-16"
       data-content
     >
-      <h1 class="t-hero max-w-5xl" data-clear>
-        <span class="k-line k-hero-line"><span class="k-line-in">The missing foundation</span></span>
-        <span class="k-line k-hero-line text-accent"><span class="k-line-in">for agentic engineering.</span></span>
+      <h1 class="t-hero max-w-5xl" data-clear data-hero>
+        <span class="k-line"><span class="k-line-in">The missing foundation</span></span>
+        <span class="k-line text-accent"><span class="k-line-in">for agentic engineering.</span></span>
       </h1>
+      <HeroRise />
     </div>
   </section>
 
